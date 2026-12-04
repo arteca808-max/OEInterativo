@@ -1,0 +1,4050 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OE Interativo — Matemática &amp; Geometria Dinâmica</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.5/babel.min.js"></script>
+  <script crossorigin="anonymous" src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <div id="root">
+    <div style="padding:24px;font-family:Inter,sans-serif;color:#334155;">
+      Carregando OE Interativo...
+    </div>
+  </div>
+
+  <script>
+    function showFatalBootError(title, detail) {
+      var root = document.getElementById('root');
+      if (!root || root.dataset.appMounted) return;
+      root.innerHTML =
+        '<div style="max-width:720px;margin:32px auto;padding:20px;background:#fff;border:1px solid #fecdd3;border-radius:16px;font-family:Inter,sans-serif;color:#881337;">' +
+        '<h2 style="margin:0 0 8px;font-size:18px;">' + title + '</h2>' +
+        '<p style="margin:0;font-size:14px;white-space:pre-wrap;">' + detail + '</p>' +
+        '</div>';
+    }
+
+    window.addEventListener('error', function (event) {
+      var msg = event && event.message ? event.message : 'Erro desconhecido ao carregar o script.';
+      var loc = (event && event.filename ? event.filename : '') +
+        (event && event.lineno ? ':' + event.lineno : '');
+      showFatalBootError('Erro ao carregar o script da página', msg + (loc ? '\nOrigem: ' + loc : ''));
+    });
+
+    window.addEventListener('DOMContentLoaded', function () {
+      setTimeout(function () {
+        var root = document.getElementById('root');
+        if (root && !root.dataset.appMounted) {
+          var missing = [];
+          if (!window.React) missing.push('React');
+          if (!window.ReactDOM) missing.push('ReactDOM');
+          if (!window.Babel) missing.push('Babel');
+          showFatalBootError(
+            'Falha ao iniciar a aplicação',
+            missing.length
+              ? 'Não foi possível carregar: ' + missing.join(', ') + '. Verifique a ligação à internet ou bloqueadores de script/anúncios.'
+              : 'O Babel não conseguiu compilar o código da página.'
+          );
+        }
+      }, 3500);
+    });
+  </script>
+
+  <script type="text/babel">
+    // ========================================================================
+    // 1. CONFIGURAÇÃO DO FIREBASE (COLE AQUI AS CHAVES DO SEU PROJETO)
+    // ========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: 'COLE_AQUI_SUA_API_KEY',
+      authDomain: 'COLE_AQUI_SEU_PROJETO.firebaseapp.com',
+      projectId: 'COLE_AQUI_SEU_PROJETO_ID',
+      storageBucket: 'COLE_AQUI_SEU_PROJETO.appspot.com',
+      messagingSenderId: 'COLE_AQUI_SEU_SENDER_ID',
+      appId: 'COLE_AQUI_SEU_APP_ID'
+    };
+
+    const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+    // ========================================================================
+    // 2. ERROR BOUNDARY (IMPEDE TELA EM BRANCO EM QUALQUER ERRO DE RENDER)
+    // ========================================================================
+    class AppErrorBoundary extends React.Component {
+      constructor(props) {
+        super(props);
+        this.state = { hasError: false, errorMsg: '', stack: '' };
+      }
+
+      static getDerivedStateFromError(error) {
+        return {
+          hasError: true,
+          errorMsg: error && error.message ? error.message : 'Erro inesperado na interface',
+          stack: error && error.stack ? error.stack : ''
+        };
+      }
+
+      componentDidCatch(error, info) {
+        console.error('Erro capturado pelo ErrorBoundary:', error, info);
+      }
+
+      render() {
+        if (this.state.hasError) {
+          return (
+            <div className="min-h-screen bg-slate-100 p-6 flex items-center justify-center">
+              <div className="max-w-xl w-full bg-white border border-rose-200 rounded-2xl p-6 shadow-md space-y-3">
+                <h2 className="text-lg font-extrabold text-rose-700">
+                  Ops! Ocorreu um erro na interface
+                </h2>
+                <p className="text-sm text-slate-700">{this.state.errorMsg}</p>
+                {this.state.stack && (
+                  <pre className="text-[11px] bg-slate-900 text-slate-100 p-3 rounded-xl overflow-x-auto max-h-48">
+                    {this.state.stack}
+                  </pre>
+                )}
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
+                >
+                  Recarregar página
+                </button>
+              </div>
+            </div>
+          );
+        }
+        return this.props.children;
+      }
+    }
+
+    // ========================================================================
+    // 3. COMPONENTE DE ÍCONES LUCIDE SEGURO
+    // ========================================================================
+    function toPascalCase(str) {
+      return String(str || '')
+        .split(/[-_\s]+/)
+        .filter(Boolean)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join('');
+    }
+
+    function LucideIcon({ name, className = 'w-4 h-4' }) {
+      const spanRef = useRef(null);
+
+      useEffect(() => {
+        const container = spanRef.current;
+        if (!container) return;
+
+        try {
+          if (window.lucide && typeof window.lucide.createElement === 'function') {
+            const iconsObj = window.lucide.icons || {};
+            const iconDef = iconsObj[name] || iconsObj[toPascalCase(name)];
+            if (iconDef) {
+              const svgEl = window.lucide.createElement(iconDef);
+              if (svgEl && typeof svgEl.setAttribute === 'function') {
+                svgEl.setAttribute('class', className);
+                container.innerHTML = '';
+                container.appendChild(svgEl);
+                return;
+              }
+            }
+          }
+        } catch (e) {
+          // cai no fallback seguro abaixo
+        }
+
+        container.innerHTML =
+          '<svg class="' + className + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>';
+      }, [name, className]);
+
+      return <span ref={spanRef} className="inline-flex items-center justify-center shrink-0" />;
+    }
+
+    const CheckCircle2 = (props) => <LucideIcon name="check-circle-2" {...props} />;
+    const Award = (props) => <LucideIcon name="award" {...props} />;
+    const User = (props) => <LucideIcon name="user" {...props} />;
+    const LogOut = (props) => <LucideIcon name="log-out" {...props} />;
+    const ArrowRight = (props) => <LucideIcon name="arrow-right" {...props} />;
+    const RotateCcw = (props) => <LucideIcon name="rotate-ccw" {...props} />;
+    const UserPlus = (props) => <LucideIcon name="user-plus" {...props} />;
+    const LogIn = (props) => <LucideIcon name="log-in" {...props} />;
+    const AlertCircle = (props) => <LucideIcon name="alert-circle" {...props} />;
+    const Menu = (props) => <LucideIcon name="menu" {...props} />;
+    const X = (props) => <LucideIcon name="x" {...props} />;
+    const GraduationCap = (props) => <LucideIcon name="graduation-cap" {...props} />;
+    const Trash2 = (props) => <LucideIcon name="trash-2" {...props} />;
+    const Building2 = (props) => <LucideIcon name="building-2" {...props} />;
+    const Plus = (props) => <LucideIcon name="plus" {...props} />;
+    const Eye = (props) => <LucideIcon name="eye" {...props} />;
+    const EyeOff = (props) => <LucideIcon name="eye-off" {...props} />;
+    const ZoomIn = (props) => <LucideIcon name="zoom-in" {...props} />;
+    const ZoomOut = (props) => <LucideIcon name="zoom-out" {...props} />;
+    const Compass = (props) => <LucideIcon name="compass" {...props} />;
+    const Grid = (props) => <LucideIcon name="grid" {...props} />;
+    const Crosshair = (props) => <LucideIcon name="crosshair" {...props} />;
+    const Check = (props) => <LucideIcon name="check" {...props} />;
+    const FileImage = (props) => <LucideIcon name="file-image" {...props} />;
+    const FileText = (props) => <LucideIcon name="file-text" {...props} />;
+    const BookOpen = (props) => <LucideIcon name="book-open" {...props} />;
+    const BarChart3 = (props) => <LucideIcon name="bar-chart-3" {...props} />;
+    const Pencil = (props) => <LucideIcon name="pencil" {...props} />;
+    const MessageSquarePlus = (props) => <LucideIcon name="message-square-plus" {...props} />;
+    const Cloud = (props) => <LucideIcon name="cloud" {...props} />;
+    const HardDrive = (props) => <LucideIcon name="hard-drive" {...props} />;
+    const Sparkles = (props) => <LucideIcon name="sparkles" {...props} />;
+    const Calculator = (props) => <LucideIcon name="calculator" {...props} />;
+
+    // ========================================================================
+    // 4. CONSTANTES E DADOS INICIAIS
+    // ========================================================================
+    const WELCOME_MESSAGE =
+      'Bem-vindo ao site de orientação de Matemática criado pelo professor Gabriel, aproveite o site e suas funcionalidades para estudar e se desenvolver, se quiser deixe uma sugestão para eu melhorar o site';
+
+    const TEACHER_EMAIL = 'arteca808@gmail.com';
+    const TEACHER_PASS_HASH = 'gabres23';
+
+    const SERIES_OPTIONS = ['1ª Série', '2ª Série', '3ª Série'];
+
+    const DEFAULT_TURMAS_BY_SERIE = {
+      '1ª Série': ['1A', '1B', '1C'],
+      '2ª Série': ['2A', '2B'],
+      '3ª Série': ['3A', '3B']
+    };
+
+    const STORAGE_KEYS = {
+      session: 'oe_interativo_session_v3',
+      users: 'oe_interativo_users_v3',
+      classes: 'oe_interativo_classes_v3',
+      activities: 'oe_interativo_activities_v3',
+      submissions: 'oe_interativo_submissions_v3',
+      suggestions: 'oe_interativo_suggestions_v3'
+    };
+
+    const FUNCTION_COLORS = [
+      '#2563eb',
+      '#059669',
+      '#d97706',
+      '#e11d48',
+      '#7c3aed',
+      '#0891b2',
+      '#0f172a'
+    ];
+
+    const PRESET_GRAPHS = [
+      {
+        id: 'preset-afim',
+        label: 'Função Afim',
+        expr: '2*x + 1',
+        color: '#2563eb',
+        hint: 'Reta crescente com coeficiente angular 2 e intercepto y = 1'
+      },
+      {
+        id: 'preset-quadratica',
+        label: 'Função Quadrática',
+        expr: 'x^2 - 4*x + 3',
+        color: '#7c3aed',
+        hint: 'Parábola com concavidade para cima e raízes em x = 1 e x = 3'
+      },
+      {
+        id: 'preset-seno',
+        label: 'Seno',
+        expr: 'sin(x)',
+        color: '#0891b2',
+        hint: 'Função trigonométrica periódica de período 2π'
+      },
+      {
+        id: 'preset-cosseno',
+        label: 'Cosseno',
+        expr: 'cos(x)',
+        color: '#d97706',
+        hint: 'Função trigonométrica defasada em relação ao seno'
+      },
+      {
+        id: 'preset-tangente',
+        label: 'Tangente',
+        expr: 'tan(x)',
+        color: '#e11d48',
+        hint: 'Função trigonométrica de período π com assíntotas verticais'
+      },
+      {
+        id: 'preset-modular',
+        label: 'Função Modular',
+        expr: 'abs(x - 2)',
+        color: '#059669',
+        hint: 'Gráfico em V com vértice em (2, 0)'
+      }
+    ];
+
+    const KEYPAD_KEYS = [
+      { label: 'sin(x)', insert: 'sin(x)', kind: 'trig' },
+      { label: 'cos(x)', insert: 'cos(x)', kind: 'trig' },
+      { label: 'tan(x)', insert: 'tan(x)', kind: 'trig' },
+      { label: 'π', insert: 'pi', kind: 'trig' },
+      { label: 'x', insert: 'x', kind: 'var' },
+      { label: 'x²', insert: '^2', kind: 'op' },
+      { label: '√(x)', insert: 'sqrt(x)', kind: 'op' },
+      { label: '|x|', insert: 'abs(x)', kind: 'op' },
+      { label: '+', insert: ' + ', kind: 'op' },
+      { label: '-', insert: ' - ', kind: 'op' },
+      { label: '×', insert: '*', kind: 'op' },
+      { label: '÷', insert: '/', kind: 'op' },
+      { label: '(', insert: '(', kind: 'op' },
+      { label: ')', insert: ')', kind: 'op' }
+    ];
+
+    const INITIAL_ACTIVITIES = [
+      {
+        id: 'act-1a-linear',
+        title: 'Função Afim e Inclinação no Plano',
+        serie: '1ª Série',
+        topicLabel: '1ª Série • Função Afim',
+        description: 'Explore coeficientes angular e linear, identifique raízes e investigue pontos na reta.',
+        pointsReward: 120,
+        initialFunctions: [
+          { id: 'f1', expr: '2*x + 1', color: '#2563eb', visible: true },
+          { id: 'f2', expr: '-x + 4', color: '#059669', visible: true }
+        ],
+        steps: [
+          {
+            id: 's1',
+            prompt: 'Para f(x) = 2x + 1, qual é o valor de y quando x = 2?',
+            targetX: 2,
+            targetY: 5,
+            tolerance: 0.2,
+            options: ['3', '5', '7', '1'],
+            correctOptionIndex: 1,
+            explanation: 'Substituindo x = 2 em f(x) = 2x + 1, obtemos f(2) = 2(2) + 1 = 5.'
+          },
+          {
+            id: 's2',
+            prompt: 'Em qual ponto as retas f(x) = 2x + 1 e g(x) = -x + 4 se intersectam?',
+            targetX: 1,
+            targetY: 3,
+            tolerance: 0.2,
+            options: ['(1, 3)', '(2, 5)', '(0, 1)', '(3, 1)'],
+            correctOptionIndex: 0,
+            explanation: 'Igualando 2x + 1 = -x + 4, temos 3x = 3 => x = 1 e y = 2(1) + 1 = 3.'
+          }
+        ]
+      },
+      {
+        id: 'act-2a-quadratica',
+        title: 'Parábola, Vértice e Concavidade',
+        serie: '2ª Série',
+        topicLabel: '2ª Série • Função Quadrática',
+        description: 'Analise a concavidade, raízes reais e o vértice de parábolas no simulador cartesiano.',
+        pointsReward: 150,
+        initialFunctions: [
+          { id: 'f1', expr: 'x^2 - 4*x + 3', color: '#7c3aed', visible: true },
+          { id: 'f2', expr: '-x^2 + 4', color: '#e11d48', visible: true }
+        ],
+        steps: [
+          {
+            id: 's1',
+            prompt: 'Qual é o valor mínimo da função f(x) = x² - 4x + 3?',
+            targetX: 2,
+            targetY: -1,
+            tolerance: 0.25,
+            options: ['-1', '1', '3', '-4'],
+            correctOptionIndex: 0,
+            explanation: 'O x do vértice é -b/(2a) = 4/2 = 2. Logo f(2) = 4 - 8 + 3 = -1.'
+          },
+          {
+            id: 's2',
+            prompt: 'Quais são as raízes reais de g(x) = -x² + 4?',
+            targetX: 2,
+            targetY: 0,
+            tolerance: 0.25,
+            options: ['x = 0 e x = 4', 'x = -2 e x = 2', 'x = -4 e x = 4', 'Não possui raízes reais'],
+            correctOptionIndex: 1,
+            explanation: 'Resolvendo -x² + 4 = 0 => x² = 4 => x = -2 ou x = 2.'
+          }
+        ]
+      },
+      {
+        id: 'act-3a-trig',
+        title: 'Funções Trigonométricas e Periodicidade',
+        serie: '3ª Série',
+        topicLabel: '3ª Série • Trigonometria',
+        description: 'Observe amplitude, período e comportamento de senos e cossenos no plano cartesiano.',
+        pointsReward: 180,
+        initialFunctions: [
+          { id: 'f1', expr: '2*sin(x)', color: '#0891b2', visible: true },
+          { id: 'f2', expr: 'cos(x)', color: '#d97706', visible: true }
+        ],
+        steps: [
+          {
+            id: 's1',
+            prompt: 'Qual é a amplitude da função f(x) = 2·sin(x)?',
+            targetX: 1.57,
+            targetY: 2,
+            tolerance: 0.25,
+            options: ['1', '2', 'π', '4'],
+            correctOptionIndex: 1,
+            explanation: 'Em y = A·sin(bx), a amplitude é |A| = |2| = 2.'
+          }
+        ]
+      }
+    ];
+
+    const DEFAULT_USERS = [
+      {
+        uid: 'teacher-gabriel',
+        name: 'Professor Gabriel',
+        email: TEACHER_EMAIL,
+        role: 'teacher',
+        serie: '3ª Série',
+        turma: '3A',
+        points: 0
+      },
+      {
+        uid: 'student-ana',
+        name: 'Ana Clara Souza',
+        email: 'ana.clara@escola.edu.br',
+        role: 'student',
+        serie: '1ª Série',
+        turma: '1A',
+        points: 120
+      },
+      {
+        uid: 'student-lucas',
+        name: 'Lucas Mendes',
+        email: 'lucas.mendes@escola.edu.br',
+        role: 'student',
+        serie: '2ª Série',
+        turma: '2A',
+        points: 150
+      }
+    ];
+
+    function buildDefaultClasses() {
+      const list = [];
+      SERIES_OPTIONS.forEach((serie) => {
+        (DEFAULT_TURMAS_BY_SERIE[serie] || []).forEach((turma) => {
+          const assignedIds = INITIAL_ACTIVITIES
+            .filter((act) => act.serie === serie)
+            .map((act) => act.id);
+          list.push({
+            id: `class-${serie}-${turma}`.toLowerCase().replace(/[^a-z0-9-]/g, '-'),
+            serie,
+            turma,
+            assignedActivityIds: assignedIds,
+            createdAt: new Date().toISOString()
+          });
+        });
+      });
+      return list;
+    }
+
+    // ========================================================================
+    // 5. ARMAZENAMENTO E SANITIZAÇÃO
+    // ========================================================================
+    function safeReadStorage(key, fallback) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed ?? fallback;
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    function safeWriteStorage(key, value) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(value));
+      } catch (err) {
+        // ignora erro de quota
+      }
+    }
+
+    function sanitizeUsers(rawUsers) {
+      if (!Array.isArray(rawUsers)) return DEFAULT_USERS;
+      const valid = rawUsers
+        .filter((u) => u && typeof u.email === 'string' && u.email.trim())
+        .map((u) => {
+          const normalizedEmail = u.email.trim().toLowerCase();
+          const isTeacher = normalizedEmail === TEACHER_EMAIL;
+          return {
+            uid: String(u.uid || `u-${Math.random().toString(36).slice(2, 9)}`),
+            name: String(u.name || (isTeacher ? 'Professor Gabriel' : 'Estudante')).trim(),
+            email: normalizedEmail,
+            role: isTeacher ? 'teacher' : 'student',
+            serie: SERIES_OPTIONS.includes(u.serie) ? u.serie : '1ª Série',
+            turma: String(u.turma || '1A').trim(),
+            points: Number.isFinite(Number(u.points)) ? Math.max(0, Number(u.points)) : 0
+          };
+        });
+      if (!valid.some((u) => u.email === TEACHER_EMAIL)) {
+        valid.unshift(DEFAULT_USERS[0]);
+      }
+      return valid;
+    }
+
+    function sanitizeClasses(rawClasses, activitiesList) {
+      const fallback = buildDefaultClasses();
+      if (!Array.isArray(rawClasses)) return fallback;
+      const validActivityIds = new Set((activitiesList || []).map((a) => a.id));
+      const cleaned = rawClasses
+        .filter((c) => c && SERIES_OPTIONS.includes(c.serie) && typeof c.turma === 'string' && c.turma.trim())
+        .map((c) => ({
+          id: String(c.id || `class-${c.serie}-${c.turma}`),
+          serie: c.serie,
+          turma: c.turma.trim().toUpperCase(),
+          assignedActivityIds: Array.isArray(c.assignedActivityIds)
+            ? c.assignedActivityIds.filter((id) => validActivityIds.has(id))
+            : [],
+          createdAt: c.createdAt || new Date().toISOString()
+        }));
+      return cleaned.length > 0 ? cleaned : fallback;
+    }
+
+    function sanitizeActivities(rawActivities) {
+      if (!Array.isArray(rawActivities) || rawActivities.length === 0) {
+        return INITIAL_ACTIVITIES;
+      }
+      return rawActivities
+        .filter((a) => a && typeof a.title === 'string' && a.title.trim())
+        .map((a, idx) => ({
+          id: String(a.id || `act-${idx + 1}`),
+          title: a.title.trim(),
+          serie: SERIES_OPTIONS.includes(a.serie) ? a.serie : '1ª Série',
+          topicLabel: String(a.topicLabel || `${a.serie || '1ª Série'} • Matemática`),
+          description: String(a.description || 'Atividade interativa no plano cartesiano.'),
+          pointsReward: Number.isFinite(Number(a.pointsReward)) ? Math.max(10, Number(a.pointsReward)) : 100,
+          initialFunctions: Array.isArray(a.initialFunctions) && a.initialFunctions.length > 0
+            ? a.initialFunctions.map((fn, fIdx) => ({
+                id: String(fn.id || `f-${fIdx + 1}`),
+                expr: String(fn.expr || 'x'),
+                color: String(fn.color || FUNCTION_COLORS[fIdx % FUNCTION_COLORS.length]),
+                visible: fn.visible !== false
+              }))
+            : [{ id: 'f1', expr: 'x', color: '#2563eb', visible: true }],
+          steps: Array.isArray(a.steps) && a.steps.length > 0
+            ? a.steps.map((st, sIdx) => ({
+                id: String(st.id || `s-${sIdx + 1}`),
+                prompt: String(st.prompt || 'Analise o gráfico e escolha a alternativa correta.'),
+                targetX: Number.isFinite(Number(st.targetX)) ? Number(st.targetX) : 0,
+                targetY: Number.isFinite(Number(st.targetY)) ? Number(st.targetY) : 0,
+                tolerance: Number.isFinite(Number(st.tolerance)) ? Math.max(0.05, Number(st.tolerance)) : 0.25,
+                options: Array.isArray(st.options) && st.options.length >= 2
+                  ? st.options.map((o) => String(o))
+                  : ['Opção A', 'Opção B'],
+                correctOptionIndex: Number.isInteger(st.correctOptionIndex) && st.correctOptionIndex >= 0
+                  ? st.correctOptionIndex
+                  : 0,
+                explanation: String(st.explanation || 'Confira o cálculo algébrico e o ponto no plano.')
+              }))
+            : INITIAL_ACTIVITIES[0].steps
+        }));
+    }
+
+    function sanitizeSubmissions(rawSubs) {
+      if (!Array.isArray(rawSubs)) return [];
+      return rawSubs
+        .filter((s) => s && s.studentEmail && s.activityId)
+        .map((s) => ({
+          id: String(s.id || `sub-${Math.random().toString(36).slice(2, 9)}`),
+          studentUid: String(s.studentUid || ''),
+          studentEmail: String(s.studentEmail).trim().toLowerCase(),
+          studentName: String(s.studentName || 'Aluno'),
+          serie: SERIES_OPTIONS.includes(s.serie) ? s.serie : '1ª Série',
+          turma: String(s.turma || '1A'),
+          activityId: String(s.activityId),
+          activityTitle: String(s.activityTitle || 'Atividade'),
+          score: Number.isFinite(Number(s.score)) ? Number(s.score) : 0,
+          total: Number.isFinite(Number(s.total)) ? Math.max(1, Number(s.total)) : 1,
+          percentage: Number.isFinite(Number(s.percentage)) ? Number(s.percentage) : 0,
+          pointsEarned: Number.isFinite(Number(s.pointsEarned)) ? Number(s.pointsEarned) : 0,
+          status: s.status === 'revisado' ? 'revisado' : 'concluido',
+          submittedAt: s.submittedAt || new Date().toISOString()
+        }));
+    }
+
+    function sanitizeSuggestions(rawSugs) {
+      if (!Array.isArray(rawSugs)) return [];
+      return rawSugs
+        .filter((g) => g && typeof g.message === 'string' && g.message.trim())
+        .map((g, idx) => ({
+          id: String(g.id || `sug-${idx + 1}`),
+          authorName: String(g.authorName || 'Visitante / Aluno'),
+          authorEmail: String(g.authorEmail || ''),
+          serie: String(g.serie || ''),
+          turma: String(g.turma || ''),
+          message: g.message.trim(),
+          createdAt: g.createdAt || new Date().toISOString()
+        }));
+    }
+
+    // ========================================================================
+    // 6. SERVIÇO HÍBRIDO FIREBASE + FALLBACK LOCAL
+    // ========================================================================
+    function isFirebaseConfigured(cfg) {
+      if (!cfg || typeof cfg !== 'object') return false;
+      const requiredKeys = ['apiKey', 'authDomain', 'projectId', 'appId'];
+      return requiredKeys.every((k) => {
+        const val = String(cfg[k] || '').trim();
+        return val.length > 0 && val.indexOf('COLE_AQUI_') !== 0;
+      });
+    }
+
+    function createCloudBridge(onStatusChange) {
+      let db = null;
+      let auth = null;
+      let firestoreMod = null;
+      let authMod = null;
+      let ready = false;
+
+      async function init() {
+        if (!isFirebaseConfigured(FIREBASE_CONFIG)) {
+          onStatusChange({
+            mode: 'local',
+            label: 'Modo Local (localStorage)',
+            detail: 'Cole suas chaves em FIREBASE_CONFIG no topo do código para sincronizar na nuvem.'
+          });
+          return false;
+        }
+
+        try {
+          const appMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+          authMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+          firestoreMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+
+          const app = appMod.initializeApp(FIREBASE_CONFIG);
+          auth = authMod.getAuth(app);
+          db = firestoreMod.getFirestore(app);
+          ready = true;
+
+          onStatusChange({
+            mode: 'cloud',
+            label: 'Conectado ao Firebase (Firestore)',
+            detail: `Projeto: ${FIREBASE_CONFIG.projectId}`
+          });
+          return true;
+        } catch (err) {
+          onStatusChange({
+            mode: 'local',
+            label: 'Fallback Local (localStorage)',
+            detail: 'Não foi possível conectar ao Firebase agora; dados salvos localmente.'
+          });
+          return false;
+        }
+      }
+
+      async function signInCloud(email, password) {
+        if (!ready || !auth || !authMod) return null;
+        try {
+          const cred = await authMod.signInWithEmailAndPassword(auth, email, password);
+          return cred.user;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      async function registerCloudStudent(email, password) {
+        if (!ready || !auth || !authMod) return null;
+        try {
+          const cred = await authMod.createUserWithEmailAndPassword(auth, email, password);
+          return cred.user;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      async function signOutCloud() {
+        if (!ready || !auth || !authMod) return;
+        try {
+          await authMod.signOut(auth);
+        } catch (err) {
+          // ignora
+        }
+      }
+
+      async function fetchCollection(colName) {
+        if (!ready || !db || !firestoreMod) return null;
+        try {
+          const snap = await firestoreMod.getDocs(firestoreMod.collection(db, colName));
+          const rows = [];
+          snap.forEach((docSnap) => {
+            rows.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          return rows;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      async function upsertDoc(colName, docId, payload) {
+        if (!ready || !db || !firestoreMod) return false;
+        try {
+          await firestoreMod.setDoc(firestoreMod.doc(db, colName, String(docId)), payload, { merge: true });
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      async function removeDoc(colName, docId) {
+        if (!ready || !db || !firestoreMod) return false;
+        try {
+          await firestoreMod.deleteDoc(firestoreMod.doc(db, colName, String(docId)));
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      return {
+        init,
+        signInCloud,
+        registerCloudStudent,
+        signOutCloud,
+        fetchCollection,
+        upsertDoc,
+        removeDoc
+      };
+    }
+
+    // ========================================================================
+    // 7. PARSER MATEMÁTICO SEGURO E PONTOS NOTÁVEIS
+    // ========================================================================
+    function normalizeMathExpression(rawExpr) {
+      if (typeof rawExpr !== 'string') return '';
+      let s = rawExpr.trim().toLowerCase();
+      if (!s) return '';
+
+      s = s.replace(/^(f\s*\(\s*x\s*\)\s*=|y\s*=)/i, '').trim();
+      s = s.replace(/\bpi\b/g, 'Math.PI');
+      s = s.replace(/\be\b/g, 'Math.E');
+      s = s.replace(/\^/g, '**');
+
+      const fnMap = [
+        ['sqrt', 'Math.sqrt'],
+        ['cbrt', 'Math.cbrt'],
+        ['abs', 'Math.abs'],
+        ['sin', 'Math.sin'],
+        ['cos', 'Math.cos'],
+        ['tan', 'Math.tan'],
+        ['asin', 'Math.asin'],
+        ['acos', 'Math.acos'],
+        ['atan', 'Math.atan'],
+        ['log10', 'Math.log10'],
+        ['log2', 'Math.log2'],
+        ['log', 'Math.log'],
+        ['ln', 'Math.log'],
+        ['exp', 'Math.exp'],
+        ['floor', 'Math.floor'],
+        ['ceil', 'Math.ceil'],
+        ['round', 'Math.round']
+      ];
+
+      fnMap.forEach(([fn, mathFn]) => {
+        const regex = new RegExp(`\\b${fn}\\s*\\(`, 'g');
+        s = s.replace(regex, `__FN__${mathFn}__(`);
+      });
+
+      s = s.replace(/(\d+(?:\.\d+)?)\s*(x|__FN__)/g, '$1*$2');
+      s = s.replace(/(\d+(?:\.\d+)?)\s*\(/g, '$1*(');
+      s = s.replace(/\bx\s*\(/g, 'x*(');
+      s = s.replace(/\)\s*(x|__FN__|\()/g, ')*$1');
+      s = s.replace(/\bx\s+x\b/g, 'x*x');
+      s = s.replace(/__FN__(Math\.[a-zA-Z0-9]+)__/g, '$1');
+
+      return s;
+    }
+
+    function validateMathExpression(rawExpr) {
+      if (!rawExpr || !String(rawExpr).trim()) {
+        return { valid: false, error: 'Digite uma expressão em x, como 2*x + 1 ou x^2 - 4.' };
+      }
+
+      const jsExpr = normalizeMathExpression(rawExpr);
+
+      const forbiddenTokens = [
+        'window', 'document', 'globalThis', 'process', 'require', 'import',
+        'eval', 'Function', 'constructor', 'prototype', '__proto__', 'fetch',
+        'XMLHttpRequest', 'localStorage', 'sessionStorage', 'alert', 'prompt', 'confirm'
+      ];
+      const lowerJs = jsExpr.toLowerCase();
+      for (const bad of forbiddenTokens) {
+        if (lowerJs.indexOf(bad.toLowerCase()) !== -1) {
+          return { valid: false, error: 'Expressão contém termo não permitido.' };
+        }
+      }
+
+      const allowedPattern = /^[0-9xX+\-*/().,\sMath.PIEsincoatalgbqrudfvh]+$/;
+      if (!allowedPattern.test(jsExpr)) {
+        return { valid: false, error: 'Use apenas números, x, +, -, *, /, ^ e funções como sin, cos, tan, sqrt, abs.' };
+      }
+
+      let depth = 0;
+      for (let i = 0; i < jsExpr.length; i++) {
+        if (jsExpr[i] === '(') depth++;
+        else if (jsExpr[i] === ')') {
+          depth--;
+          if (depth < 0) {
+            return { valid: false, error: 'Parênteses desbalanceados na expressão.' };
+          }
+        }
+      }
+      if (depth !== 0) {
+        return { valid: false, error: 'Existem parênteses abertos sem fechamento.' };
+      }
+
+      try {
+        // eslint-disable-next-line no-new-func
+        const fn = new Function('x', `"use strict"; return (${jsExpr});`);
+        const probe = fn(0);
+        if (typeof probe === 'number' && Number.isNaN(probe) && jsExpr.indexOf('sqrt') === -1 && jsExpr.indexOf('log') === -1) {
+          return { valid: false, error: 'Expressão matemática inválida.' };
+        }
+        return { valid: true, fn, jsExpr };
+      } catch (err) {
+        return { valid: false, error: 'Não foi possível interpretar essa expressão matemática.' };
+      }
+    }
+
+    function evaluateAt(compiledFn, xVal) {
+      if (!compiledFn || !Number.isFinite(xVal)) return NaN;
+      try {
+        const y = compiledFn(xVal);
+        if (typeof y !== 'number' || !Number.isFinite(y) || Math.abs(y) > 1e7) {
+          return NaN;
+        }
+        return y;
+      } catch {
+        return NaN;
+      }
+    }
+
+    function detectNotablePoints(functionsList, xMin, xMax) {
+      const points = [];
+      const compiledList = functionsList
+        .filter((f) => f.visible)
+        .map((f) => ({ ...f, compiled: validateMathExpression(f.expr) }))
+        .filter((f) => f.compiled.valid);
+
+      const samples = 240;
+      const step = (xMax - xMin) / samples;
+
+      for (const item of compiledList) {
+        const fn = item.compiled.fn;
+        const y0 = evaluateAt(fn, 0);
+        if (Number.isFinite(y0) && 0 >= xMin && 0 <= xMax) {
+          points.push({
+            label: `Intercepto y (${item.expr})`,
+            x: 0,
+            y: Number(y0.toFixed(2)),
+            color: item.color
+          });
+        }
+
+        let prevX = xMin;
+        let prevY = evaluateAt(fn, prevX);
+        let prevSlope = null;
+
+        for (let i = 1; i <= samples; i++) {
+          const currX = xMin + i * step;
+          const currY = evaluateAt(fn, currX);
+
+          if (Number.isFinite(prevY) && Number.isFinite(currY)) {
+            if (prevY === 0) {
+              points.push({
+                label: `Raiz (${item.expr})`,
+                x: Number(prevX.toFixed(2)),
+                y: 0,
+                color: item.color
+              });
+            } else if (prevY * currY < 0 && Math.abs(currY - prevY) < 25) {
+              const rootX = prevX - (prevY * (currX - prevX)) / (currY - prevY);
+              if (Number.isFinite(rootX)) {
+                points.push({
+                  label: `Raiz (${item.expr})`,
+                  x: Number(rootX.toFixed(2)),
+                  y: 0,
+                  color: item.color
+                });
+              }
+            }
+
+            const slope = currY - prevY;
+            if (prevSlope !== null && prevSlope * slope < 0 && Math.abs(slope) < 20) {
+              const kind = prevSlope < 0 && slope > 0 ? 'Mínimo local' : 'Máximo local';
+              points.push({
+                label: `${kind} (${item.expr})`,
+                x: Number(prevX.toFixed(2)),
+                y: Number(prevY.toFixed(2)),
+                color: item.color
+              });
+            }
+            prevSlope = slope;
+          } else {
+            prevSlope = null;
+          }
+
+          prevX = currX;
+          prevY = currY;
+        }
+      }
+
+      for (let i = 0; i < compiledList.length; i++) {
+        for (let j = i + 1; j < compiledList.length; j++) {
+          const fA = compiledList[i].compiled.fn;
+          const fB = compiledList[j].compiled.fn;
+          let prevX = xMin;
+          let prevDiff = evaluateAt(fA, prevX) - evaluateAt(fB, prevX);
+
+          for (let k = 1; k <= samples; k++) {
+            const currX = xMin + k * step;
+            const currDiff = evaluateAt(fA, currX) - evaluateAt(fB, currX);
+
+            if (Number.isFinite(prevDiff) && Number.isFinite(currDiff)) {
+              if (prevDiff * currDiff <= 0 && Math.abs(currDiff - prevDiff) < 25) {
+                const denom = currDiff - prevDiff;
+                const interX = Math.abs(denom) > 1e-9
+                  ? prevX - (prevDiff * (currX - prevX)) / denom
+                  : (prevX + currX) / 2;
+                const interY = evaluateAt(fA, interX);
+                if (Number.isFinite(interX) && Number.isFinite(interY)) {
+                  points.push({
+                    label: 'Interseção',
+                    x: Number(interX.toFixed(2)),
+                    y: Number(interY.toFixed(2)),
+                    color: '#0f172a'
+                  });
+                }
+              }
+            }
+            prevX = currX;
+            prevDiff = currDiff;
+          }
+        }
+      }
+
+      const unique = [];
+      for (const pt of points) {
+        const exists = unique.some(
+          (u) => Math.abs(u.x - pt.x) < 0.25 && Math.abs(u.y - pt.y) < 0.25 && u.label.split(' ')[0] === pt.label.split(' ')[0]
+        );
+        if (!exists && unique.length < 12) {
+          unique.push(pt);
+        }
+      }
+      return unique;
+    }
+
+    // ========================================================================
+    // 8. SIMULADOR CARTESIANO INTERATIVO
+    // ========================================================================
+    function CartesianSimulator({
+      functionsList,
+      setFunctionsList,
+      showGrid,
+      setShowGrid,
+      showNotablePoints,
+      setShowNotablePoints,
+      targetPoint,
+      pickedPoint,
+      onPickPoint,
+      activityTitle,
+      readOnlyFunctions = false
+    }) {
+      const canvasRef = useRef(null);
+      const containerRef = useRef(null);
+      const exprInputRef = useRef(null);
+
+      const [viewport, setViewport] = useState({
+        xMin: -10,
+        xMax: 10,
+        yMin: -7,
+        yMax: 7
+      });
+      const [newExpr, setNewExpr] = useState('');
+      const [selectedColor, setSelectedColor] = useState(FUNCTION_COLORS[0]);
+      const [exprError, setExprError] = useState('');
+      const [inspectX, setInspectX] = useState('0');
+      const [isDragging, setIsDragging] = useState(false);
+      const dragStartRef = useRef(null);
+      const [exportNotice, setExportNotice] = useState('');
+      const [presetNotice, setPresetNotice] = useState('');
+
+      const notablePoints = useMemo(() => {
+        if (!showNotablePoints) return [];
+        return detectNotablePoints(functionsList, viewport.xMin, viewport.xMax);
+      }, [functionsList, showNotablePoints, viewport.xMin, viewport.xMax]);
+
+      const evaluatedAtInspectX = useMemo(() => {
+        const parsedX = Number(String(inspectX).replace(',', '.'));
+        if (!Number.isFinite(parsedX)) return [];
+        return functionsList
+          .filter((f) => f.visible)
+          .map((f) => {
+            const check = validateMathExpression(f.expr);
+            const yVal = check.valid ? evaluateAt(check.fn, parsedX) : NaN;
+            return {
+              id: f.id,
+              expr: f.expr,
+              color: f.color,
+              yVal: Number.isFinite(yVal) ? Number(yVal.toFixed(3)) : null
+            };
+          });
+      }, [functionsList, inspectX]);
+
+      const drawCanvas = useCallback(() => {
+        const canvas = canvasRef.current;
+        const container = containerRef.current;
+        if (!canvas || !container) return;
+
+        const rect = container.getBoundingClientRect();
+        const width = Math.max(300, Math.floor(rect.width));
+        const height = Math.max(280, Math.floor(rect.height));
+        const dpr = window.devicePixelRatio || 1;
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+
+        const { xMin, xMax, yMin, yMax } = viewport;
+        const xSpan = Math.max(0.5, xMax - xMin);
+        const ySpan = Math.max(0.5, yMax - yMin);
+
+        const toPxX = (x) => ((x - xMin) / xSpan) * width;
+        const toPxY = (y) => height - ((y - yMin) / ySpan) * height;
+
+        const rawStep = xSpan / 10;
+        const magnitude = Math.pow(10, Math.floor(Math.log10(Math.max(0.1, rawStep))));
+        const residual = rawStep / magnitude;
+        const gridStep = residual >= 5 ? 5 * magnitude : residual >= 2 ? 2 * magnitude : magnitude;
+
+        if (showGrid) {
+          ctx.strokeStyle = '#f1f5f9';
+          ctx.lineWidth = 1;
+          const halfStep = gridStep / 2;
+          for (let gx = Math.floor(xMin / halfStep) * halfStep; gx <= xMax; gx += halfStep) {
+            const px = toPxX(gx);
+            ctx.beginPath();
+            ctx.moveTo(px, 0);
+            ctx.lineTo(px, height);
+            ctx.stroke();
+          }
+          for (let gy = Math.floor(yMin / halfStep) * halfStep; gy <= yMax; gy += halfStep) {
+            const py = toPxY(gy);
+            ctx.beginPath();
+            ctx.moveTo(0, py);
+            ctx.lineTo(width, py);
+            ctx.stroke();
+          }
+
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          for (let gx = Math.ceil(xMin / gridStep) * gridStep; gx <= xMax; gx += gridStep) {
+            const px = toPxX(gx);
+            ctx.beginPath();
+            ctx.moveTo(px, 0);
+            ctx.lineTo(px, height);
+            ctx.stroke();
+          }
+          for (let gy = Math.ceil(yMin / gridStep) * gridStep; gy <= yMax; gy += gridStep) {
+            const py = toPxY(gy);
+            ctx.beginPath();
+            ctx.moveTo(0, py);
+            ctx.lineTo(width, py);
+            ctx.stroke();
+          }
+        }
+
+        const axisX = toPxY(0);
+        const axisY = toPxX(0);
+
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.6;
+
+        if (axisX >= 0 && axisX <= height) {
+          ctx.beginPath();
+          ctx.moveTo(0, axisX);
+          ctx.lineTo(width, axisX);
+          ctx.stroke();
+        }
+        if (axisY >= 0 && axisY <= width) {
+          ctx.beginPath();
+          ctx.moveTo(axisY, 0);
+          ctx.lineTo(axisY, height);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+
+        for (let gx = Math.ceil(xMin / gridStep) * gridStep; gx <= xMax; gx += gridStep) {
+          if (Math.abs(gx) < gridStep * 0.05) continue;
+          const px = toPxX(gx);
+          const labelY = Math.min(Math.max(axisX + 4, 4), height - 18);
+          ctx.fillText(String(Number(gx.toFixed(2))), px, labelY);
+        }
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let gy = Math.ceil(yMin / gridStep) * gridStep; gy <= yMax; gy += gridStep) {
+          if (Math.abs(gy) < gridStep * 0.05) continue;
+          const py = toPxY(gy);
+          const labelX = Math.min(Math.max(axisY - 6, 30), width - 6);
+          ctx.fillText(String(Number(gy.toFixed(2))), labelX, py);
+        }
+
+        const segments = Math.max(400, width * 2);
+        const dx = xSpan / segments;
+
+        functionsList.forEach((fnItem) => {
+          if (!fnItem.visible) return;
+          const parsed = validateMathExpression(fnItem.expr);
+          if (!parsed.valid) return;
+
+          ctx.strokeStyle = fnItem.color || '#2563eb';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+
+          let drawing = false;
+          let prevY = null;
+
+          for (let i = 0; i <= segments; i++) {
+            const xVal = xMin + i * dx;
+            const yVal = evaluateAt(parsed.fn, xVal);
+
+            if (!Number.isFinite(yVal)) {
+              drawing = false;
+              prevY = null;
+              continue;
+            }
+
+            if (prevY !== null && Math.abs(yVal - prevY) > ySpan * 0.75) {
+              drawing = false;
+            }
+
+            const px = toPxX(xVal);
+            const py = toPxY(yVal);
+            const clampedPy = Math.max(-height * 2, Math.min(height * 3, py));
+
+            if (!drawing) {
+              ctx.moveTo(px, clampedPy);
+              drawing = true;
+            } else {
+              ctx.lineTo(px, clampedPy);
+            }
+            prevY = yVal;
+          }
+
+          ctx.stroke();
+        });
+
+        notablePoints.forEach((pt) => {
+          if (pt.x < xMin || pt.x > xMax || pt.y < yMin || pt.y > yMax) return;
+          const px = toPxX(pt.x);
+          const py = toPxY(pt.y);
+
+          ctx.fillStyle = pt.color || '#0f172a';
+          ctx.beginPath();
+          ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(`(${pt.x}, ${pt.y})`, px + 7, py - 4);
+        });
+
+        if (pickedPoint && Number.isFinite(pickedPoint.x) && Number.isFinite(pickedPoint.y)) {
+          const px = toPxX(pickedPoint.x);
+          const py = toPxY(pickedPoint.y);
+
+          ctx.strokeStyle = '#7c3aed';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(px, py, 8, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#7c3aed';
+          ctx.beginPath();
+          ctx.arc(px, py, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (targetPoint && Number.isFinite(targetPoint.x) && Number.isFinite(targetPoint.y)) {
+          const tx = toPxX(targetPoint.x);
+          const ty = toPxY(targetPoint.y);
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(37, 99, 235, 0.35)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(tx, ty, 12, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        ctx.restore();
+      }, [functionsList, showGrid, viewport, notablePoints, pickedPoint, targetPoint]);
+
+      useEffect(() => {
+        drawCanvas();
+        const handleResize = () => drawCanvas();
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+      }, [drawCanvas]);
+
+      const handleZoom = (factor) => {
+        setViewport((prev) => {
+          const cx = (prev.xMin + prev.xMax) / 2;
+          const cy = (prev.yMin + prev.yMax) / 2;
+          const halfW = Math.max(1, ((prev.xMax - prev.xMin) * factor) / 2);
+          const halfH = Math.max(1, ((prev.yMax - prev.yMin) * factor) / 2);
+          return {
+            xMin: cx - halfW,
+            xMax: cx + halfW,
+            yMin: cy - halfH,
+            yMax: cy + halfH
+          };
+        });
+      };
+
+      const handleResetView = () => {
+        setViewport({ xMin: -10, xMax: 10, yMin: -7, yMax: 7 });
+      };
+
+      const clientToMathCoords = (clientX, clientY) => {
+        const canvas = canvasRef.current;
+        if (!canvas) return null;
+        const rect = canvas.getBoundingClientRect();
+        const relX = (clientX - rect.left) / Math.max(1, rect.width);
+        const relY = (clientY - rect.top) / Math.max(1, rect.height);
+        const x = viewport.xMin + relX * (viewport.xMax - viewport.xMin);
+        const y = viewport.yMax - relY * (viewport.yMax - viewport.yMin);
+        return {
+          x: Number(x.toFixed(2)),
+          y: Number(y.toFixed(2))
+        };
+      };
+
+      const handlePointerDown = (e) => {
+        const coords = clientToMathCoords(e.clientX, e.clientY);
+        setIsDragging(true);
+        dragStartRef.current = {
+          clientX: e.clientX,
+          clientY: e.clientY,
+          moved: false,
+          coords
+        };
+      };
+
+      const handlePointerMove = (e) => {
+        if (!isDragging || !dragStartRef.current) return;
+        const dxPx = e.clientX - dragStartRef.current.clientX;
+        const dyPx = e.clientY - dragStartRef.current.clientY;
+        if (Math.hypot(dxPx, dyPx) > 4) {
+          dragStartRef.current.moved = true;
+        }
+        if (!dragStartRef.current.moved) return;
+
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const dxMath = (dxPx / Math.max(1, rect.width)) * (viewport.xMax - viewport.xMin);
+        const dyMath = (dyPx / Math.max(1, rect.height)) * (viewport.yMax - viewport.yMin);
+
+        dragStartRef.current.clientX = e.clientX;
+        dragStartRef.current.clientY = e.clientY;
+
+        setViewport((prev) => ({
+          xMin: prev.xMin - dxMath,
+          xMax: prev.xMax - dxMath,
+          yMin: prev.yMin + dyMath,
+          yMax: prev.yMax + dyMath
+        }));
+      };
+
+      const handlePointerUp = (e) => {
+        if (dragStartRef.current && !dragStartRef.current.moved) {
+          const coords = clientToMathCoords(e.clientX, e.clientY);
+          if (coords && typeof onPickPoint === 'function') {
+            onPickPoint(coords);
+          }
+          if (coords) {
+            setInspectX(String(coords.x));
+          }
+        }
+        setIsDragging(false);
+        dragStartRef.current = null;
+      };
+
+      const insertTokenAtCursor = (token) => {
+        if (readOnlyFunctions) return;
+        const input = exprInputRef.current;
+        if (!input) {
+          setNewExpr((prev) => `${prev}${token}`);
+          return;
+        }
+        const start = input.selectionStart ?? newExpr.length;
+        const end = input.selectionEnd ?? newExpr.length;
+        const updated = `${newExpr.slice(0, start)}${token}${newExpr.slice(end)}`;
+        setNewExpr(updated);
+        setExprError('');
+        requestAnimationFrame(() => {
+          input.focus();
+          const nextPos = start + token.length;
+          input.setSelectionRange(nextPos, nextPos);
+        });
+      };
+
+      const handleAddFunction = (e) => {
+        e.preventDefault();
+        if (readOnlyFunctions) return;
+        const check = validateMathExpression(newExpr);
+        if (!check.valid) {
+          setExprError(check.error);
+          return;
+        }
+        setFunctionsList((prev) => [
+          ...prev,
+          {
+            id: `fn-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            expr: newExpr.trim(),
+            color: selectedColor,
+            visible: true
+          }
+        ]);
+        setNewExpr('');
+        setExprError('');
+        setSelectedColor(FUNCTION_COLORS[(functionsList.length + 1) % FUNCTION_COLORS.length]);
+      };
+
+      const handleApplyPreset = (preset, mode = 'add') => {
+        if (readOnlyFunctions) return;
+        const nextFn = {
+          id: `preset-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          expr: preset.expr,
+          color: preset.color,
+          visible: true
+        };
+        if (mode === 'replace') {
+          setFunctionsList([nextFn]);
+        } else {
+          setFunctionsList((prev) => [...prev, nextFn]);
+        }
+        setExprError('');
+        setPresetNotice(`${preset.label}: f(x) = ${preset.expr} (${preset.hint})`);
+        setTimeout(() => setPresetNotice(''), 4500);
+      };
+
+      const handleChangeFunctionColor = (fnId, colorHex) => {
+        setFunctionsList((prev) =>
+          prev.map((item) => (item.id === fnId ? { ...item, color: colorHex } : item))
+        );
+      };
+
+      const handleExportJpg = () => {
+        drawCanvas();
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        try {
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+          const link = document.createElement('a');
+          link.download = `oe-interativo-${(activityTitle || 'grafico').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`;
+          link.href = dataUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setExportNotice('Imagem JPG exportada com sucesso.');
+          setTimeout(() => setExportNotice(''), 3000);
+        } catch (err) {
+          setExportNotice('Não foi possível exportar JPG neste navegador.');
+          setTimeout(() => setExportNotice(''), 3000);
+        }
+      };
+
+      const handleExportPdf = () => {
+        drawCanvas();
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const imgData = canvas.toDataURL('image/png');
+        const printWin = window.open('', '_blank', 'width=860,height=640');
+        if (!printWin) {
+          window.print();
+          return;
+        }
+        printWin.document.write(
+          '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8" />' +
+            '<title>OE Interativo — Plano Cartesiano</title>' +
+            '<style>body{font-family:Inter,sans-serif;margin:24px;color:#0f172a;}h1{font-size:18px;margin-bottom:6px;}p{font-size:12px;color:#475569;margin-bottom:16px;}img{width:100%;max-width:780px;border:1px solid #cbd5e1;border-radius:12px;}</style>' +
+            '</head><body><h1>OE Interativo — ' +
+            (activityTitle || 'Simulador Cartesiano') +
+            '</h1><p>Funções: ' +
+            functionsList.map((f) => `${f.expr} (${f.visible ? 'visível' : 'oculta'})`).join(' • ') +
+            '</p><img src="' +
+            imgData +
+            '" alt="Gráfico exportado" /><script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>'
+        );
+        printWin.document.close();
+      };
+
+      return (
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Compass className="w-4 h-4 text-blue-600" />
+              <span className="text-sm font-bold text-slate-800">
+                Simulador Cartesiano Interativo
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleZoom(0.75)}
+                className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 inline-flex items-center gap-1"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+                Zoom +
+              </button>
+              <button
+                type="button"
+                onClick={() => handleZoom(1.3)}
+                className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 inline-flex items-center gap-1"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+                Zoom -
+              </button>
+              <button
+                type="button"
+                onClick={handleResetView}
+                className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 inline-flex items-center gap-1"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Centralizar
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowGrid((v) => !v)}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border inline-flex items-center gap-1 ${
+                  showGrid
+                    ? 'bg-blue-50 border-blue-200 text-blue-700'
+                    : 'bg-white border-slate-200 text-slate-600'
+                }`}
+              >
+                <Grid className="w-3.5 h-3.5" />
+                Grade
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowNotablePoints((v) => !v)}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border inline-flex items-center gap-1 ${
+                  showNotablePoints
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                    : 'bg-white border-slate-200 text-slate-600'
+                }`}
+              >
+                <Crosshair className="w-3.5 h-3.5" />
+                Pontos Notáveis
+              </button>
+              <button
+                type="button"
+                onClick={handleExportJpg}
+                className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 inline-flex items-center gap-1"
+              >
+                <FileImage className="w-3.5 h-3.5" />
+                JPG
+              </button>
+              <button
+                type="button"
+                onClick={handleExportPdf}
+                className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 inline-flex items-center gap-1"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                PDF
+              </button>
+            </div>
+          </div>
+
+          {!readOnlyFunctions && (
+            <div className="px-4 py-2.5 bg-blue-50/50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 inline-flex items-center gap-1 mr-1">
+                  <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                  Gráficos Pré-definidos:
+                </span>
+                {PRESET_GRAPHS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleApplyPreset(preset, 'replace')}
+                    onDoubleClick={() => handleApplyPreset(preset, 'add')}
+                    title={`${preset.hint} (Clique para plotar; duplo clique para adicionar)`}
+                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-xs font-semibold text-slate-800 inline-flex items-center gap-1.5 transition shadow-sm"
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: preset.color }}
+                    />
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[11px] text-slate-500">
+                Clique aplica • Duplo clique adiciona junto
+              </span>
+            </div>
+          )}
+
+          {presetNotice && (
+            <div className="px-4 py-2 bg-blue-50 border-b border-blue-200 text-xs font-medium text-blue-900">
+              {presetNotice}
+            </div>
+          )}
+
+          {exportNotice && (
+            <div className="px-4 py-2 bg-emerald-50 border-b border-emerald-200 text-xs font-medium text-emerald-800">
+              {exportNotice}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            <div className="lg:col-span-5 p-4 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/40 flex flex-col gap-3.5">
+              {!readOnlyFunctions && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                      Nova Função f(x)
+                    </label>
+                    <div className="flex items-center gap-1">
+                      {FUNCTION_COLORS.map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          onClick={() => setSelectedColor(hex)}
+                          className={`w-4 h-4 rounded-full border transition ${
+                            selectedColor === hex
+                              ? 'scale-125 ring-2 ring-offset-1 ring-slate-800 border-white'
+                              : 'border-black/15 opacity-80 hover:opacity-100'
+                          }`}
+                          style={{ backgroundColor: hex }}
+                          aria-label={`Cor ${hex}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleAddFunction} className="flex gap-1.5">
+                    <input
+                      ref={exprInputRef}
+                      type="text"
+                      value={newExpr}
+                      onChange={(e) => {
+                        setNewExpr(e.target.value);
+                        if (exprError) setExprError('');
+                      }}
+                      placeholder="Ex.: sin(x) ou 2*x + 1"
+                      className="flex-1 min-w-0 px-3 py-2 text-xs sm:text-sm font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1 shrink-0"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Plotar
+                    </button>
+                  </form>
+
+                  <div className="p-2.5 rounded-xl bg-white border border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-slate-600 inline-flex items-center gap-1">
+                        <Calculator className="w-3.5 h-3.5 text-blue-600" />
+                        Teclado Trigonométrico e Matemático
+                      </span>
+                      {newExpr && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewExpr('');
+                            setExprError('');
+                          }}
+                          className="text-[11px] font-semibold text-rose-600 hover:underline"
+                        >
+                          Limpar campo
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-5 sm:grid-cols-7 gap-1">
+                      {KEYPAD_KEYS.map((k) => (
+                        <button
+                          key={k.label}
+                          type="button"
+                          onClick={() => insertTokenAtCursor(k.insert)}
+                          className={`py-1.5 px-1.5 rounded-lg text-xs font-mono font-semibold border transition ${
+                            k.kind === 'trig'
+                              ? 'bg-cyan-50 border-cyan-200 text-cyan-900 hover:bg-cyan-100'
+                              : 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100'
+                          }`}
+                        >
+                          {k.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {exprError && (
+                    <p className="text-xs text-rose-600 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      {exprError}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Linhas no Gráfico ({functionsList.length})
+                </p>
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-0.5">
+                  {functionsList.map((fnItem) => {
+                    const check = validateMathExpression(fnItem.expr);
+                    return (
+                      <div
+                        key={fnItem.id}
+                        className="p-2.5 rounded-xl bg-white border border-slate-200 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/10"
+                              style={{ backgroundColor: fnItem.color }}
+                            />
+                            <span className="text-xs font-mono font-semibold text-slate-800 truncate">
+                              f(x) = {fnItem.expr}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {!check.valid && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">
+                                inválida
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFunctionsList((prev) =>
+                                  prev.map((item) =>
+                                    item.id === fnItem.id ? { ...item, visible: !item.visible } : item
+                                  )
+                                )
+                              }
+                              className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+                              title={fnItem.visible ? 'Ocultar função' : 'Mostrar função'}
+                            >
+                              {fnItem.visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                            </button>
+                            {!readOnlyFunctions && functionsList.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setFunctionsList((prev) => prev.filter((item) => item.id !== fnItem.id))
+                                }
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                                title="Remover função"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                          <span className="text-[10px] font-medium text-slate-500">Cor da linha:</span>
+                          <div className="flex items-center gap-1">
+                            {FUNCTION_COLORS.map((hex) => (
+                              <button
+                                key={`${fnItem.id}-${hex}`}
+                                type="button"
+                                onClick={() => handleChangeFunctionColor(fnItem.id, hex)}
+                                className={`w-3.5 h-3.5 rounded-full transition ${
+                                  fnItem.color === hex
+                                    ? 'scale-125 ring-2 ring-offset-1 ring-slate-700'
+                                    : 'opacity-70 hover:opacity-100'
+                                }`}
+                                style={{ backgroundColor: hex }}
+                                title={`Mudar cor para ${hex}`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-slate-200">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Avaliar em x (ou clique no gráfico):
+                </label>
+                <input
+                  type="text"
+                  value={inspectX}
+                  onChange={(e) => setInspectX(e.target.value)}
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <div className="mt-2 space-y-1">
+                  {evaluatedAtInspectX.map((row) => (
+                    <div key={row.id} className="text-xs flex items-center justify-between text-slate-600">
+                      <span className="truncate font-mono inline-flex items-center gap-1.5">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: row.color }}
+                        />
+                        {row.expr}
+                      </span>
+                      <span className="font-semibold text-slate-900 ml-2">
+                        {row.yVal !== null ? `y = ${row.yVal}` : 'indefinido'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {showNotablePoints && notablePoints.length > 0 && (
+                <div className="pt-2 border-t border-slate-200">
+                  <p className="text-xs font-semibold text-emerald-800 mb-1">
+                    Pontos Notáveis Detectados:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                    {notablePoints.map((pt, idx) => (
+                      <span
+                        key={`${pt.label}-${pt.x}-${pt.y}-${idx}`}
+                        className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900 font-medium"
+                      >
+                        {pt.label.split(' ')[0]} ({pt.x}, {pt.y})
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-7 flex flex-col">
+              <div
+                ref={containerRef}
+                className="w-full h-80 sm:h-[440px] relative select-none cursor-grab active:cursor-grabbing"
+              >
+                <canvas
+                  ref={canvasRef}
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  className="w-full h-full block touch-none"
+                />
+              </div>
+              <div className="px-4 py-2 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                <span>Arraste para mover o plano • Clique para marcar ponto ou inspecionar x</span>
+                {pickedPoint && (
+                  <span className="font-semibold text-violet-700">
+                    Ponto marcado: ({pickedPoint.x}, {pickedPoint.y})
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 9. MODAL DE SUGESTÕES
+    // ========================================================================
+    function SuggestionModal({ isOpen, onClose, onSubmitSuggestion, currentUser }) {
+      const [message, setMessage] = useState('');
+      const [authorName, setAuthorName] = useState(currentUser?.name || '');
+      const [error, setError] = useState('');
+      const [submittedOk, setSubmittedOk] = useState(false);
+
+      useEffect(() => {
+        if (isOpen) {
+          setAuthorName(currentUser?.name || '');
+          setMessage('');
+          setError('');
+          setSubmittedOk(false);
+        }
+      }, [isOpen, currentUser]);
+
+      if (!isOpen) return null;
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        const trimmed = message.trim();
+        if (trimmed.length < 5) {
+          setError('Escreva uma sugestão com pelo menos 5 caracteres.');
+          return;
+        }
+        onSubmitSuggestion({
+          authorName: (authorName || currentUser?.name || 'Estudante').trim(),
+          authorEmail: currentUser?.email || '',
+          serie: currentUser?.serie || '',
+          turma: currentUser?.turma || '',
+          message: trimmed
+        });
+        setSubmittedOk(true);
+        setMessage('');
+        setTimeout(() => {
+          onClose();
+        }, 1100);
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                  <MessageSquarePlus className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Deixar Sugestão ao Professor Gabriel</h2>
+                  <p className="text-xs text-slate-500">Ajude a melhorar o OE Interativo</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {submittedOk ? (
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 shrink-0" />
+                Sugestão enviada com sucesso! Obrigado por contribuir.
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Seu nome (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={authorName}
+                    onChange={(e) => setAuthorName(e.target.value)}
+                    placeholder="Ex.: Mariana Silva"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Sua sugestão ou comentário
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={message}
+                    onChange={(e) => {
+                      setMessage(e.target.value);
+                      if (error) setError('');
+                    }}
+                    placeholder="Conte o que você gostaria de ver nas próximas aulas, gráficos ou questões..."
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                {error && (
+                  <p className="text-xs text-rose-600 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    {error}
+                  </p>
+                )}
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700"
+                  >
+                    Enviar Sugestão
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 10. TELA DE AUTENTICAÇÃO
+    // ========================================================================
+    function AuthScreen({
+      classesList,
+      onLoginUser,
+      onRegisterStudent,
+      onOpenSuggestion,
+      cloudStatus
+    }) {
+      const [mode, setMode] = useState('login');
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [showPassword, setShowPassword] = useState(false);
+
+      const [name, setName] = useState('');
+      const [serie, setSerie] = useState('1ª Série');
+      const [turma, setTurma] = useState('1A');
+      const [formError, setFormError] = useState('');
+      const [submitting, setSubmitting] = useState(false);
+
+      const availableTurmasForSerie = useMemo(() => {
+        const fromClasses = classesList
+          .filter((c) => c.serie === serie)
+          .map((c) => c.turma);
+        const fallback = DEFAULT_TURMAS_BY_SERIE[serie] || ['A'];
+        const merged = Array.from(new Set([...fromClasses, ...fallback]));
+        return merged.length > 0 ? merged : ['A'];
+      }, [classesList, serie]);
+
+      useEffect(() => {
+        if (!availableTurmasForSerie.includes(turma)) {
+          setTurma(availableTurmasForSerie[0] || '1A');
+        }
+      }, [availableTurmasForSerie, turma]);
+
+      const switchMode = (nextMode) => {
+        setMode(nextMode);
+        setPassword('');
+        setShowPassword(false);
+        setFormError('');
+      };
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        setFormError('');
+        const cleanEmail = email.trim().toLowerCase();
+        const rawPass = password;
+
+        setPassword('');
+        setShowPassword(false);
+
+        if (!cleanEmail || !rawPass) {
+          setFormError('Preencha o e-mail e a senha para continuar.');
+          return;
+        }
+
+        setSubmitting(true);
+        try {
+          if (mode === 'login') {
+            const res = await onLoginUser({ email: cleanEmail, password: rawPass });
+            if (!res.ok) {
+              setFormError(res.error || 'E-mail ou senha inválidos.');
+            }
+          } else {
+            if (cleanEmail === TEACHER_EMAIL) {
+              setFormError('Este e-mail é reservado para o perfil docente.');
+              return;
+            }
+            if (!name.trim() || name.trim().length < 2) {
+              setFormError('Informe seu nome completo para criar a conta de aluno.');
+              return;
+            }
+            if (rawPass.length < 4) {
+              setFormError('Escolha uma senha com pelo menos 4 caracteres.');
+              return;
+            }
+            const res = await onRegisterStudent({
+              name: name.trim(),
+              email: cleanEmail,
+              password: rawPass,
+              serie,
+              turma
+            });
+            if (!res.ok) {
+              setFormError(res.error || 'Não foi possível concluir o cadastro.');
+            }
+          }
+        } finally {
+          setSubmitting(false);
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex flex-col justify-between p-4 sm:p-6">
+          <div className="max-w-5xl w-full mx-auto my-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-6 text-white space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold">
+                <GraduationCap className="w-4 h-4" />
+                OE Interativo • 1ª, 2ª e 3ª Séries
+              </div>
+
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                Orientação de Matemática &amp; Geometria Dinâmica
+              </h1>
+
+              <div className="p-4 sm:p-5 rounded-2xl bg-white/10 border border-white/15 space-y-3">
+                <p className="text-sm sm:text-base text-slate-100 leading-relaxed font-medium">
+                  {WELCOME_MESSAGE}
+                </p>
+                <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={onOpenSuggestion}
+                    className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition"
+                  >
+                    <MessageSquarePlus className="w-4 h-4" />
+                    Deixar uma sugestão
+                  </button>
+
+                  <span className="text-[11px] text-slate-300 inline-flex items-center gap-1.5">
+                    {cloudStatus.mode === 'cloud' ? (
+                      <Cloud className="w-3.5 h-3.5 text-emerald-300" />
+                    ) : (
+                      <HardDrive className="w-3.5 h-3.5 text-blue-300" />
+                    )}
+                    {cloudStatus.label}
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-200">
+                <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                  <p className="font-bold text-white mb-0.5">Simulador Gráfico</p>
+                  <p className="text-slate-300">Plotagem de funções, pontos notáveis e exportação JPG/PDF.</p>
+                </div>
+                <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                  <p className="font-bold text-white mb-0.5">Atividades por Turma</p>
+                  <p className="text-slate-300">Desafios interativos liberados para 1ª, 2ª e 3ª séries.</p>
+                </div>
+                <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                  <p className="font-bold text-white mb-0.5">Acompanhamento</p>
+                  <p className="text-slate-300">Envios e rendimento organizados para estudo e revisão.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="bg-white text-slate-900 rounded-3xl shadow-2xl p-6 sm:p-8 border border-slate-100">
+                <div className="flex items-center gap-2 p-1 rounded-2xl bg-slate-100 mb-6">
+                  <button
+                    type="button"
+                    onClick={() => switchMode('login')}
+                    className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition ${
+                      mode === 'login'
+                        ? 'bg-white text-blue-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <LogIn className="w-4 h-4" />
+                    Entrar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('register')}
+                    className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition ${
+                      mode === 'register'
+                        ? 'bg-white text-blue-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    Cadastro de Aluno
+                  </button>
+                </div>
+
+                <div className="mb-5">
+                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                    {mode === 'login' ? 'Acessar sua conta' : 'Criar conta de aluno'}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                    {mode === 'login'
+                      ? 'Entre com seu e-mail e senha para acessar as atividades e o simulador.'
+                      : 'Informe seus dados, série e turma para acompanhar as orientações.'}
+                  </p>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  {mode === 'register' && (
+                    <>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Nome completo
+                        </label>
+                        <input
+                          type="text"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="Ex.: João Pedro Almeida"
+                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Série
+                          </label>
+                          <select
+                            value={serie}
+                            onChange={(e) => setSerie(e.target.value)}
+                            className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          >
+                            {SERIES_OPTIONS.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Turma
+                          </label>
+                          <select
+                            value={turma}
+                            onChange={(e) => setTurma(e.target.value)}
+                            className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          >
+                            {availableTurmasForSerie.map((t) => (
+                              <option key={t} value={t}>
+                                {t}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      E-mail
+                    </label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="seu.email@escola.edu.br"
+                      autoComplete="username"
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Senha
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Digite sua senha"
+                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                        className="w-full pl-3.5 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700"
+                        title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {formError && (
+                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{formError}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 shadow-md transition"
+                  >
+                    {submitting ? (
+                      <span>Processando...</span>
+                    ) : mode === 'login' ? (
+                      <>
+                        <span>Entrar na plataforma</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    ) : (
+                      <>
+                        <span>Cadastrar e começar</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <footer className="max-w-5xl w-full mx-auto pt-6 text-center text-xs text-slate-400">
+            OE Interativo • Orientação de Matemática • Professor Gabriel
+          </footer>
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 11. BARRA LATERAL
+    // ========================================================================
+    function NavigationSidebar({
+      currentPage,
+      onSelectPage,
+      currentUser,
+      cloudStatus,
+      mobileOpen,
+      onCloseMobile,
+      onLogout
+    }) {
+      const navItems = [
+        { id: 'simulador', label: 'Simulador', icon: Compass },
+        { id: 'atividades', label: 'Atividades', icon: BookOpen },
+        { id: 'rendimento', label: 'Rendimento', icon: BarChart3 },
+        { id: 'sugestoes', label: 'Sugestões', icon: MessageSquarePlus },
+        { id: 'perfil', label: 'Perfil', icon: User }
+      ];
+
+      return (
+        <>
+          {mobileOpen && (
+            <div
+              onClick={onCloseMobile}
+              className="fixed inset-0 z-40 bg-slate-950/45 lg:hidden no-print"
+            />
+          )}
+
+          <aside
+            id="oe-sidebar"
+            aria-label="Navegação principal"
+            className={`fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 no-print ${
+              mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+            }`}
+          >
+            <div className="p-4 space-y-5 overflow-y-auto">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+                    <GraduationCap className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-extrabold text-slate-900 truncate">OE Interativo</p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {currentUser.role === 'teacher'
+                        ? 'Painel Docente'
+                        : `${currentUser.serie} • ${currentUser.turma}`}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onCloseMobile}
+                  className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                  title="Fechar menu"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <nav className="space-y-1">
+                {navItems.map((item) => {
+                  const IconComp = item.icon;
+                  const active = currentPage === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectPage(item.id);
+                        onCloseMobile();
+                      }}
+                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition text-left ${
+                        active
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <IconComp className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-500'}`} />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <p className="text-xs font-bold text-slate-800 truncate">{currentUser.name}</p>
+                <p className="text-[11px] text-slate-500 truncate">{currentUser.email}</p>
+                {currentUser.role === 'student' && (
+                  <div className="pt-1 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+                    <Award className="w-3.5 h-3.5" />
+                    {currentUser.points} pontos
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-slate-100 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-500 px-1">
+                {cloudStatus.mode === 'cloud' ? (
+                  <Cloud className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                ) : (
+                  <HardDrive className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                )}
+                <span className="truncate">{cloudStatus.label}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={onLogout}
+                className="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sair da conta</span>
+              </button>
+            </div>
+          </aside>
+        </>
+      );
+    }
+
+    // ========================================================================
+    // 12. ÁREA INTERNA ORGANIZADA POR ABAS LATERAIS
+    // ========================================================================
+    function WorkspaceShell({
+      currentUser,
+      currentPage,
+      onSelectPage,
+      cloudStatus,
+      classesList,
+      activitiesList,
+      submissionsList,
+      usersList,
+      suggestionsList,
+      onCreateClass,
+      onDeleteClass,
+      onToggleAssignActivity,
+      onCreateActivity,
+      onUpdateActivity,
+      onDeleteActivity,
+      onSubmitActivityAttempt,
+      onCreateSuggestion,
+      onDeleteSuggestion,
+      onOpenSuggestionModal,
+      onLogout
+    }) {
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+      const [freeSimFunctions, setFreeSimFunctions] = useState([
+        { id: 'sim-f1', expr: '2*x + 1', color: '#2563eb', visible: true },
+        { id: 'sim-f2', expr: 'sin(x)', color: '#0891b2', visible: true }
+      ]);
+      const [freeShowGrid, setFreeShowGrid] = useState(true);
+      const [freeShowNotable, setFreeShowNotable] = useState(true);
+      const [freePickedPoint, setFreePickedPoint] = useState(null);
+
+      const [selectedSerieFilter, setSelectedSerieFilter] = useState('1ª Série');
+      const [newClassSerie, setNewClassSerie] = useState('1ª Série');
+      const [newClassName, setNewClassName] = useState('');
+      const [classFeedback, setClassFeedback] = useState('');
+      const [classError, setClassError] = useState('');
+      const [classToDelete, setClassToDelete] = useState(null);
+
+      const [editingActivityId, setEditingActivityId] = useState(null);
+      const [actTitle, setActTitle] = useState('');
+      const [actSerie, setActSerie] = useState('1ª Série');
+      const [actTopic, setActTopic] = useState('');
+      const [actDescription, setActDescription] = useState('');
+      const [actPoints, setActPoints] = useState(120);
+      const [actExpr, setActExpr] = useState('2*x + 2');
+      const [stepPrompt, setStepPrompt] = useState('');
+      const [stepOpt0, setStepOpt0] = useState('');
+      const [stepOpt1, setStepOpt1] = useState('');
+      const [stepOpt2, setStepOpt2] = useState('');
+      const [stepOpt3, setStepOpt3] = useState('');
+      const [stepCorrectIdx, setStepCorrectIdx] = useState(0);
+      const [stepExplanation, setStepExplanation] = useState('');
+      const [actFeedback, setActFeedback] = useState('');
+      const [actError, setActError] = useState('');
+      const [activityToDelete, setActivityToDelete] = useState(null);
+
+      const availableStudentActivities = useMemo(() => {
+        if (currentUser.role !== 'student') return activitiesList;
+        const studentClass = classesList.find(
+          (c) => c.serie === currentUser.serie && c.turma === currentUser.turma
+        );
+        const bySerie = activitiesList.filter((a) => a.serie === currentUser.serie);
+        if (!studentClass || !Array.isArray(studentClass.assignedActivityIds)) {
+          return bySerie;
+        }
+        const assignedSet = new Set(studentClass.assignedActivityIds);
+        const filtered = bySerie.filter((a) => assignedSet.has(a.id));
+        return filtered.length > 0 ? filtered : bySerie;
+      }, [currentUser, classesList, activitiesList]);
+
+      const [selectedActivityId, setSelectedActivityId] = useState(
+        () => availableStudentActivities[0]?.id || activitiesList[0]?.id || ''
+      );
+
+      useEffect(() => {
+        if (!availableStudentActivities.some((a) => a.id === selectedActivityId)) {
+          setSelectedActivityId(availableStudentActivities[0]?.id || activitiesList[0]?.id || '');
+        }
+      }, [availableStudentActivities, activitiesList, selectedActivityId]);
+
+      const activeStudentActivity = useMemo(
+        () =>
+          availableStudentActivities.find((a) => a.id === selectedActivityId) ||
+          activitiesList.find((a) => a.id === selectedActivityId) ||
+          availableStudentActivities[0] ||
+          null,
+        [availableStudentActivities, activitiesList, selectedActivityId]
+      );
+
+      const [activitySimFunctions, setActivitySimFunctions] = useState([]);
+      const [activityPickedPoint, setActivityPickedPoint] = useState(null);
+      const [answersByStep, setAnswersByStep] = useState({});
+      const [resultSummary, setResultSummary] = useState(null);
+
+      useEffect(() => {
+        if (activeStudentActivity) {
+          setActivitySimFunctions(
+            (activeStudentActivity.initialFunctions || []).map((f) => ({ ...f }))
+          );
+          setAnswersByStep({});
+          setResultSummary(null);
+          setActivityPickedPoint(null);
+        }
+      }, [activeStudentActivity?.id]);
+
+      const [inlineSuggestionText, setInlineSuggestionText] = useState('');
+      const [inlineSuggestionSent, setInlineSuggestionSent] = useState(false);
+
+      const studentsOnly = useMemo(
+        () => usersList.filter((u) => u.role === 'student'),
+        [usersList]
+      );
+
+      const filteredClasses = useMemo(
+        () => classesList.filter((c) => c.serie === selectedSerieFilter),
+        [classesList, selectedSerieFilter]
+      );
+
+      const mySubmissions = useMemo(
+        () => submissionsList.filter((s) => s.studentEmail === currentUser.email),
+        [submissionsList, currentUser.email]
+      );
+
+      const pageMeta = {
+        simulador: {
+          title: 'Simulador Cartesiano',
+          subtitle: 'Explore funções, cores, teclado trigonométrico, exemplos prontos e exportação JPG/PDF.'
+        },
+        atividades: {
+          title: currentUser.role === 'teacher' ? 'Turmas, Atividades & Questões' : 'Atividades & Questões',
+          subtitle:
+            currentUser.role === 'teacher'
+              ? 'Gerencie turmas por série, atividades e questões interativas.'
+              : 'Resolva as atividades liberadas para sua turma com apoio gráfico.'
+        },
+        rendimento: {
+          title: 'Rendimento & Envios',
+          subtitle:
+            currentUser.role === 'teacher'
+              ? 'Acompanhe o desempenho dos alunos e o histórico de envios.'
+              : 'Consulte sua pontuação acumulada e o histórico das suas respostas.'
+        },
+        sugestoes: {
+          title: 'Sugestões',
+          subtitle: 'Envie ideias e melhorias diretamente para o Professor Gabriel.'
+        },
+        perfil: {
+          title: 'Meu Perfil',
+          subtitle: 'Informações da conta, turma e opções de sessão.'
+        }
+      }[currentPage] || {
+        title: 'OE Interativo',
+        subtitle: WELCOME_MESSAGE
+      };
+
+      const handleAddClassSubmit = (e) => {
+        e.preventDefault();
+        setClassError('');
+        setClassFeedback('');
+        const cleanTurma = newClassName.trim().toUpperCase();
+        if (!cleanTurma) {
+          setClassError('Digite o nome/código da turma (ex.: 1D ou 2C).');
+          return;
+        }
+        const exists = classesList.some(
+          (c) => c.serie === newClassSerie && c.turma.toUpperCase() === cleanTurma
+        );
+        if (exists) {
+          setClassError(`A turma ${cleanTurma} já existe na ${newClassSerie}.`);
+          return;
+        }
+        onCreateClass({ serie: newClassSerie, turma: cleanTurma });
+        setNewClassName('');
+        setClassFeedback(`Turma ${cleanTurma} (${newClassSerie}) criada com sucesso.`);
+        setTimeout(() => setClassFeedback(''), 3000);
+      };
+
+      const confirmDeleteClass = () => {
+        if (!classToDelete) return;
+        onDeleteClass(classToDelete.id);
+        setClassFeedback(`Turma ${classToDelete.turma} (${classToDelete.serie}) excluída.`);
+        setClassToDelete(null);
+        setTimeout(() => setClassFeedback(''), 3000);
+      };
+
+      const resetActivityForm = () => {
+        setEditingActivityId(null);
+        setActTitle('');
+        setActSerie('1ª Série');
+        setActTopic('');
+        setActDescription('');
+        setActPoints(120);
+        setActExpr('2*x + 2');
+        setStepPrompt('');
+        setStepOpt0('');
+        setStepOpt1('');
+        setStepOpt2('');
+        setStepOpt3('');
+        setStepCorrectIdx(0);
+        setStepExplanation('');
+        setActError('');
+      };
+
+      const startEditActivity = (act) => {
+        setEditingActivityId(act.id);
+        setActTitle(act.title);
+        setActSerie(act.serie);
+        setActTopic(act.topicLabel || '');
+        setActDescription(act.description || '');
+        setActPoints(act.pointsReward || 120);
+        setActExpr(act.initialFunctions?.[0]?.expr || 'x');
+        const firstStep = act.steps?.[0] || {};
+        setStepPrompt(firstStep.prompt || '');
+        setStepOpt0(firstStep.options?.[0] || '');
+        setStepOpt1(firstStep.options?.[1] || '');
+        setStepOpt2(firstStep.options?.[2] || '');
+        setStepOpt3(firstStep.options?.[3] || '');
+        setStepCorrectIdx(firstStep.correctOptionIndex || 0);
+        setStepExplanation(firstStep.explanation || '');
+        setActError('');
+        setActFeedback('');
+      };
+
+      const handleActivityFormSubmit = (e) => {
+        e.preventDefault();
+        setActError('');
+        setActFeedback('');
+
+        if (!actTitle.trim()) {
+          setActError('Informe o título da atividade.');
+          return;
+        }
+        const fnCheck = validateMathExpression(actExpr);
+        if (!fnCheck.valid) {
+          setActError(`Expressão inválida: ${fnCheck.error}`);
+          return;
+        }
+        if (!stepPrompt.trim()) {
+          setActError('Escreva o enunciado da questão interativa.');
+          return;
+        }
+        const options = [stepOpt0, stepOpt1, stepOpt2, stepOpt3]
+          .map((o) => o.trim())
+          .filter(Boolean);
+        if (options.length < 2) {
+          setActError('Preencha pelo menos 2 alternativas para a questão.');
+          return;
+        }
+        const safeCorrectIndex = Math.min(Math.max(0, Number(stepCorrectIdx) || 0), options.length - 1);
+
+        const existingAct = editingActivityId
+          ? activitiesList.find((a) => a.id === editingActivityId)
+          : null;
+
+        const baseSteps = existingAct?.steps?.length ? [...existingAct.steps] : [];
+        const updatedMainStep = {
+          id: baseSteps[0]?.id || `step-${Date.now()}`,
+          prompt: stepPrompt.trim(),
+          targetX: baseSteps[0]?.targetX ?? 0,
+          targetY: baseSteps[0]?.targetY ?? 0,
+          tolerance: baseSteps[0]?.tolerance ?? 0.25,
+          options,
+          correctOptionIndex: safeCorrectIndex,
+          explanation: stepExplanation.trim() || 'Confira o resultado analisando a função no gráfico.'
+        };
+        if (baseSteps.length > 0) {
+          baseSteps[0] = updatedMainStep;
+        } else {
+          baseSteps.push(updatedMainStep);
+        }
+
+        const payload = {
+          id: editingActivityId || `act-${Date.now()}`,
+          title: actTitle.trim(),
+          serie: actSerie,
+          topicLabel: actTopic.trim() || `${actSerie} • Matemática`,
+          description: actDescription.trim() || 'Atividade prática com simulador e questão interativa.',
+          pointsReward: Math.max(10, Number(actPoints) || 100),
+          initialFunctions: [
+            { id: 'f1', expr: actExpr.trim(), color: '#2563eb', visible: true },
+            ...(existingAct?.initialFunctions?.slice(1) || [])
+          ],
+          steps: baseSteps
+        };
+
+        if (editingActivityId) {
+          onUpdateActivity(payload);
+          setActFeedback('Atividade atualizada com sucesso.');
+        } else {
+          onCreateActivity(payload);
+          setActFeedback('Nova atividade criada e vinculada às turmas da série.');
+        }
+        resetActivityForm();
+        setTimeout(() => setActFeedback(''), 3500);
+      };
+
+      const confirmDeleteActivity = () => {
+        if (!activityToDelete) return;
+        onDeleteActivity(activityToDelete.id);
+        if (editingActivityId === activityToDelete.id) {
+          resetActivityForm();
+        }
+        setActFeedback(`Atividade "${activityToDelete.title}" excluída.`);
+        setActivityToDelete(null);
+        setTimeout(() => setActFeedback(''), 3000);
+      };
+
+      const handleSelectOption = (stepId, optIdx) => {
+        setAnswersByStep((prev) => ({
+          ...prev,
+          [stepId]: optIdx
+        }));
+      };
+
+      const handleFinishActivity = () => {
+        if (!activeStudentActivity || !Array.isArray(activeStudentActivity.steps) || activeStudentActivity.steps.length === 0) {
+          return;
+        }
+        const steps = activeStudentActivity.steps;
+        let correctCount = 0;
+        steps.forEach((st) => {
+          if (answersByStep[st.id] === st.correctOptionIndex) {
+            correctCount++;
+          }
+        });
+
+        const percentage = Math.round((correctCount / steps.length) * 100);
+        const pointsEarned = Math.max(
+          10,
+          Math.round((correctCount / steps.length) * (activeStudentActivity.pointsReward || 100))
+        );
+
+        const summary = {
+          score: correctCount,
+          total: steps.length,
+          percentage,
+          pointsEarned
+        };
+        setResultSummary(summary);
+
+        onSubmitActivityAttempt({
+          activityId: activeStudentActivity.id,
+          activityTitle: activeStudentActivity.title,
+          ...summary
+        });
+      };
+
+      const handleInlineSuggestionSubmit = (e) => {
+        e.preventDefault();
+        const clean = inlineSuggestionText.trim();
+        if (clean.length < 5) return;
+        onCreateSuggestion({
+          authorName: currentUser.name,
+          authorEmail: currentUser.email,
+          serie: currentUser.serie,
+          turma: currentUser.turma,
+          message: clean
+        });
+        setInlineSuggestionText('');
+        setInlineSuggestionSent(true);
+        setTimeout(() => setInlineSuggestionSent(false), 3000);
+      };
+
+      const firstStep = activeStudentActivity?.steps?.[0] || null;
+
+      return (
+        <div className="min-h-screen bg-slate-50 flex">
+          <NavigationSidebar
+            currentPage={currentPage}
+            onSelectPage={onSelectPage}
+            currentUser={currentUser}
+            cloudStatus={cloudStatus}
+            mobileOpen={mobileMenuOpen}
+            onCloseMobile={() => setMobileMenuOpen(false)}
+            onLogout={onLogout}
+          />
+
+          <div className="flex-1 min-w-0 flex flex-col">
+            <header className="bg-white border-b border-slate-200 sticky top-0 z-10 no-print">
+              <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(true)}
+                    className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+                    title="Abrir menu lateral"
+                  >
+                    <Menu className="w-5 h-5" />
+                  </button>
+                  <div className="min-w-0">
+                    <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 truncate">
+                      {pageMeta.title}
+                    </h1>
+                    <p className="text-xs text-slate-500 truncate">{pageMeta.subtitle}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {currentUser.role === 'student' && (
+                    <span className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                      <Award className="w-3.5 h-3.5" />
+                      {currentUser.points} pts
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onOpenSuggestionModal}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5"
+                  >
+                    <MessageSquarePlus className="w-4 h-4 text-blue-600" />
+                    <span className="hidden sm:inline">Sugestão</span>
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+              {currentPage === 'simulador' && (
+                <div className="space-y-4">
+                  <CartesianSimulator
+                    functionsList={freeSimFunctions}
+                    setFunctionsList={setFreeSimFunctions}
+                    showGrid={freeShowGrid}
+                    setShowGrid={setFreeShowGrid}
+                    showNotablePoints={freeShowNotable}
+                    setShowNotablePoints={setFreeShowNotable}
+                    pickedPoint={freePickedPoint}
+                    onPickPoint={setFreePickedPoint}
+                    activityTitle="Simulador Livre"
+                  />
+                </div>
+              )}
+
+              {currentPage === 'atividades' && currentUser.role === 'teacher' && (
+                <div className="space-y-8">
+                  <section className="space-y-4">
+                    <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                      <Building2 className="w-5 h-5 text-blue-600" />
+                      Turmas por Série
+                    </h2>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                      <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                        <h3 className="text-sm font-bold text-slate-900 mb-3">Criar Nova Turma</h3>
+                        <form onSubmit={handleAddClassSubmit} className="space-y-3">
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                              Série
+                            </label>
+                            <select
+                              value={newClassSerie}
+                              onChange={(e) => setNewClassSerie(e.target.value)}
+                              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            >
+                              {SERIES_OPTIONS.map((s) => (
+                                <option key={s} value={s}>
+                                  {s}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                              Identificação da Turma
+                            </label>
+                            <input
+                              type="text"
+                              value={newClassName}
+                              onChange={(e) => setNewClassName(e.target.value)}
+                              placeholder="Ex.: 1D, 2C, 3C"
+                              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            />
+                          </div>
+
+                          {classError && (
+                            <p className="text-xs text-rose-600 flex items-center gap-1">
+                              <AlertCircle className="w-3.5 h-3.5" />
+                              {classError}
+                            </p>
+                          )}
+                          {classFeedback && (
+                            <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center gap-1.5">
+                              <CheckCircle2 className="w-4 h-4 shrink-0" />
+                              {classFeedback}
+                            </p>
+                          )}
+
+                          <button
+                            type="submit"
+                            className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5"
+                          >
+                            <Plus className="w-4 h-4" />
+                            Criar Turma
+                          </button>
+                        </form>
+                      </div>
+
+                      <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                          <h3 className="text-sm font-bold text-slate-900">Turmas Cadastradas</h3>
+                          <div className="flex gap-1">
+                            {SERIES_OPTIONS.map((s) => (
+                              <button
+                                key={s}
+                                type="button"
+                                onClick={() => setSelectedSerieFilter(s)}
+                                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold ${
+                                  selectedSerieFilter === s
+                                    ? 'bg-slate-900 text-white'
+                                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                }`}
+                              >
+                                {s}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {filteredClasses.length === 0 ? (
+                          <p className="text-xs text-slate-500 py-4">
+                            Nenhuma turma cadastrada para {selectedSerieFilter}.
+                          </p>
+                        ) : (
+                          <div className="space-y-3">
+                            {filteredClasses.map((cls) => {
+                              const studentsInClass = studentsOnly.filter(
+                                (st) => st.serie === cls.serie && st.turma === cls.turma
+                              );
+                              const serieActivities = activitiesList.filter((a) => a.serie === cls.serie);
+
+                              return (
+                                <div
+                                  key={cls.id}
+                                  className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                      <span className="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold">
+                                        {cls.turma}
+                                      </span>
+                                      <div>
+                                        <p className="text-sm font-bold text-slate-900">
+                                          {cls.serie} • Turma {cls.turma}
+                                        </p>
+                                        <p className="text-xs text-slate-500">
+                                          {studentsInClass.length} aluno(s) • {(cls.assignedActivityIds || []).length} atividade(s)
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setClassToDelete(cls)}
+                                      className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold inline-flex items-center gap-1"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      Excluir
+                                    </button>
+                                  </div>
+
+                                  {serieActivities.length > 0 && (
+                                    <div className="pt-2 border-t border-slate-200 flex flex-wrap gap-1.5">
+                                      {serieActivities.map((act) => {
+                                        const isAssigned = (cls.assignedActivityIds || []).includes(act.id);
+                                        return (
+                                          <button
+                                            key={act.id}
+                                            type="button"
+                                            onClick={() => onToggleAssignActivity(cls.id, act.id)}
+                                            className={`px-2.5 py-1 rounded-lg text-xs font-medium border inline-flex items-center gap-1 ${
+                                              isAssigned
+                                                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                                                : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-100'
+                                            }`}
+                                          >
+                                            {isAssigned && <Check className="w-3 h-3" />}
+                                            {act.title}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="space-y-4 pt-4 border-t border-slate-200">
+                    <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                      <BookOpen className="w-5 h-5 text-blue-600" />
+                      Atividades &amp; Questões Interativas
+                    </h2>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                      <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                          <h3 className="text-sm font-bold text-slate-900">
+                            {editingActivityId ? 'Editar Atividade' : 'Nova Atividade'}
+                          </h3>
+                          {editingActivityId && (
+                            <button
+                              type="button"
+                              onClick={resetActivityForm}
+                              className="text-xs font-semibold text-slate-500 hover:text-slate-800"
+                            >
+                              Cancelar
+                            </button>
+                          )}
+                        </div>
+
+                        <form onSubmit={handleActivityFormSubmit} className="space-y-3">
+                          <input
+                            type="text"
+                            value={actTitle}
+                            onChange={(e) => setActTitle(e.target.value)}
+                            placeholder="Título da atividade"
+                            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                          />
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <select
+                              value={actSerie}
+                              onChange={(e) => setActSerie(e.target.value)}
+                              className="px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white"
+                            >
+                              {SERIES_OPTIONS.map((s) => (
+                                <option key={s} value={s}>
+                                  {s}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="number"
+                              min={10}
+                              max={1000}
+                              value={actPoints}
+                              onChange={(e) => setActPoints(e.target.value)}
+                              className="px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                            />
+                          </div>
+
+                          <input
+                            type="text"
+                            value={actTopic}
+                            onChange={(e) => setActTopic(e.target.value)}
+                            placeholder="Tópico (ex.: 1ª Série • Função Afim)"
+                            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                          />
+
+                          <input
+                            type="text"
+                            value={actExpr}
+                            onChange={(e) => setActExpr(e.target.value)}
+                            placeholder="Função no plano (ex.: 2*x + 2)"
+                            className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl"
+                          />
+
+                          <textarea
+                            rows={2}
+                            value={actDescription}
+                            onChange={(e) => setActDescription(e.target.value)}
+                            placeholder="Descrição da atividade..."
+                            className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"
+                          />
+
+                          <div className="pt-2 border-t border-slate-200 space-y-2">
+                            <p className="text-xs font-bold text-slate-800">Questão Interativa</p>
+                            <input
+                              type="text"
+                              value={stepPrompt}
+                              onChange={(e) => setStepPrompt(e.target.value)}
+                              placeholder="Enunciado da questão..."
+                              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"
+                            />
+                            <div className="grid grid-cols-2 gap-2">
+                              <input
+                                type="text"
+                                value={stepOpt0}
+                                onChange={(e) => setStepOpt0(e.target.value)}
+                                placeholder="Alternativa 1"
+                                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg"
+                              />
+                              <input
+                                type="text"
+                                value={stepOpt1}
+                                onChange={(e) => setStepOpt1(e.target.value)}
+                                placeholder="Alternativa 2"
+                                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg"
+                              />
+                              <input
+                                type="text"
+                                value={stepOpt2}
+                                onChange={(e) => setStepOpt2(e.target.value)}
+                                placeholder="Alternativa 3"
+                                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg"
+                              />
+                              <input
+                                type="text"
+                                value={stepOpt3}
+                                onChange={(e) => setStepOpt3(e.target.value)}
+                                placeholder="Alternativa 4"
+                                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg"
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                              <select
+                                value={stepCorrectIdx}
+                                onChange={(e) => setStepCorrectIdx(Number(e.target.value))}
+                                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                              >
+                                <option value={0}>Correta: Alt. 1</option>
+                                <option value={1}>Correta: Alt. 2</option>
+                                <option value={2}>Correta: Alt. 3</option>
+                                <option value={3}>Correta: Alt. 4</option>
+                              </select>
+                              <input
+                                type="text"
+                                value={stepExplanation}
+                                onChange={(e) => setStepExplanation(e.target.value)}
+                                placeholder="Explicação..."
+                                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg"
+                              />
+                            </div>
+                          </div>
+
+                          {actError && (
+                            <p className="text-xs text-rose-600 flex items-center gap-1">
+                              <AlertCircle className="w-3.5 h-3.5" />
+                              {actError}
+                            </p>
+                          )}
+                          {actFeedback && (
+                            <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+                              {actFeedback}
+                            </p>
+                          )}
+
+                          <button
+                            type="submit"
+                            className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold"
+                          >
+                            {editingActivityId ? 'Salvar Alterações' : 'Publicar Atividade'}
+                          </button>
+                        </form>
+                      </div>
+
+                      <div className="lg:col-span-7 space-y-3">
+                        {activitiesList.map((act) => (
+                          <div
+                            key={act.id}
+                            className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          >
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[11px] font-bold">
+                                  {act.serie}
+                                </span>
+                                <span className="text-[11px] text-slate-500">{act.topicLabel}</span>
+                                <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">
+                                  +{act.pointsReward} pts
+                                </span>
+                              </div>
+                              <h4 className="text-sm font-bold text-slate-900">{act.title}</h4>
+                              <p className="text-xs text-slate-600 line-clamp-2">{act.description}</p>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => startEditActivity(act)}
+                                className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold inline-flex items-center gap-1"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                Editar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setActivityToDelete(act)}
+                                className="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold inline-flex items-center gap-1"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Excluir
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              )}
+
+              {currentPage === 'atividades' && currentUser.role === 'student' && (
+                <div className="space-y-6">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+                      Selecione uma Atividade ({currentUser.serie} • {currentUser.turma})
+                    </p>
+                    {availableStudentActivities.length === 0 ? (
+                      <p className="text-xs text-slate-500">Nenhuma atividade disponível no momento.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        {availableStudentActivities.map((act) => {
+                          const isSelected = activeStudentActivity?.id === act.id;
+                          const done = mySubmissions.some((s) => s.activityId === act.id);
+                          return (
+                            <button
+                              key={act.id}
+                              type="button"
+                              onClick={() => setSelectedActivityId(act.id)}
+                              className={`text-left p-3.5 rounded-xl border transition ${
+                                isSelected
+                                  ? 'border-blue-600 bg-blue-50/60 ring-2 ring-blue-500/20'
+                                  : 'border-slate-200 bg-white hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1">
+                                <span className="text-[11px] font-bold text-blue-700">
+                                  {act.topicLabel}
+                                </span>
+                                {done && (
+                                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                                    Enviada
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-sm font-bold text-slate-900">{act.title}</p>
+                              <p className="text-xs text-slate-500 mt-1 line-clamp-2">{act.description}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {activeStudentActivity && (
+                    <>
+                      <CartesianSimulator
+                        functionsList={activitySimFunctions}
+                        setFunctionsList={setActivitySimFunctions}
+                        showGrid={freeShowGrid}
+                        setShowGrid={setFreeShowGrid}
+                        showNotablePoints={freeShowNotable}
+                        setShowNotablePoints={setFreeShowNotable}
+                        targetPoint={
+                          firstStep && Number.isFinite(firstStep.targetX) && Number.isFinite(firstStep.targetY)
+                            ? { x: firstStep.targetX, y: firstStep.targetY }
+                            : null
+                        }
+                        pickedPoint={activityPickedPoint}
+                        onPickPoint={setActivityPickedPoint}
+                        activityTitle={activeStudentActivity.title}
+                      />
+
+                      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                          <div>
+                            <h3 className="text-lg font-extrabold text-slate-900">
+                              {activeStudentActivity.title}
+                            </h3>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Responda às questões abaixo após investigar o gráfico.
+                            </p>
+                          </div>
+                          <span className="px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                            +{activeStudentActivity.pointsReward} pts
+                          </span>
+                        </div>
+
+                        <div className="space-y-4">
+                          {(activeStudentActivity.steps || []).map((st, idx) => {
+                            const chosen = answersByStep[st.id];
+                            return (
+                              <div
+                                key={st.id}
+                                className="p-4 rounded-2xl border border-slate-200 bg-slate-50/40 space-y-3"
+                              >
+                                <p className="text-sm font-bold text-slate-900">
+                                  Questão {idx + 1}: {st.prompt}
+                                </p>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                  {(st.options || []).map((optText, optIdx) => {
+                                    const selected = chosen === optIdx;
+                                    let cls = 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50';
+                                    if (resultSummary) {
+                                      if (optIdx === st.correctOptionIndex) {
+                                        cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+                                      } else if (selected && optIdx !== st.correctOptionIndex) {
+                                        cls = 'border-rose-400 bg-rose-50 text-rose-800';
+                                      }
+                                    } else if (selected) {
+                                      cls = 'border-blue-600 bg-blue-50 text-blue-900 font-semibold';
+                                    }
+                                    return (
+                                      <button
+                                        key={`${st.id}-${optIdx}`}
+                                        type="button"
+                                        onClick={() => handleSelectOption(st.id, optIdx)}
+                                        className={`text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition ${cls}`}
+                                      >
+                                        {optText}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+
+                                {resultSummary && (
+                                  <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-700">
+                                    <span className="font-bold text-slate-900">Explicação: </span>
+                                    {st.explanation}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {resultSummary && (
+                          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                            <p className="text-sm font-extrabold">
+                              Envio registrado! Você acertou {resultSummary.score} de {resultSummary.total} ({resultSummary.percentage}%).
+                            </p>
+                            <p className="text-xs text-emerald-800 mt-0.5">
+                              +{resultSummary.pointsEarned} pontos adicionados ao seu rendimento.
+                            </p>
+                          </div>
+                        )}
+
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            onClick={handleFinishActivity}
+                            className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center gap-2"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                            Enviar Respostas
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {currentPage === 'rendimento' && currentUser.role === 'teacher' && (
+                <div className="space-y-6">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                    <h2 className="text-base font-bold text-slate-900 mb-3">Desempenho por Aluno</h2>
+                    {studentsOnly.length === 0 ? (
+                      <p className="text-xs text-slate-500">Nenhum aluno cadastrado até o momento.</p>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                          <thead>
+                            <tr className="border-b border-slate-200 text-slate-500 text-xs">
+                              <th className="py-2.5 px-3 font-semibold">Aluno</th>
+                              <th className="py-2.5 px-3 font-semibold">Série / Turma</th>
+                              <th className="py-2.5 px-3 font-semibold">Envios</th>
+                              <th className="py-2.5 px-3 font-semibold">Pontos</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {studentsOnly.map((st) => {
+                              const stSubs = submissionsList.filter((s) => s.studentEmail === st.email);
+                              return (
+                                <tr key={st.uid}>
+                                  <td className="py-2.5 px-3">
+                                    <p className="font-semibold text-slate-900">{st.name}</p>
+                                    <p className="text-xs text-slate-500">{st.email}</p>
+                                  </td>
+                                  <td className="py-2.5 px-3 text-slate-700">
+                                    {st.serie} • {st.turma}
+                                  </td>
+                                  <td className="py-2.5 px-3 font-semibold text-blue-700">
+                                    {stSubs.length}
+                                  </td>
+                                  <td className="py-2.5 px-3 font-bold text-emerald-700">
+                                    {st.points} pts
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+                    <h2 className="text-base font-bold text-slate-900">Histórico de Envios</h2>
+                    {submissionsList.length === 0 ? (
+                      <p className="text-xs text-slate-500">Nenhum envio registrado ainda.</p>
+                    ) : (
+                      submissionsList.map((sub) => (
+                        <div
+                          key={sub.id}
+                          className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        >
+                          <div>
+                            <p className="text-sm font-bold text-slate-900">
+                              {sub.studentName}{' '}
+                              <span className="text-xs font-normal text-slate-500">
+                                ({sub.serie} • {sub.turma})
+                              </span>
+                            </p>
+                            <p className="text-xs text-slate-700">{sub.activityTitle}</p>
+                            <p className="text-[11px] text-slate-400">
+                              {new Date(sub.submittedAt).toLocaleString('pt-BR')}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">
+                              {sub.score}/{sub.total} ({sub.percentage}%)
+                            </span>
+                            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">
+                              +{sub.pointsEarned} pts
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {currentPage === 'rendimento' && currentUser.role === 'student' && (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                      <p className="text-xs text-slate-500">Pontuação Total</p>
+                      <p className="text-2xl font-extrabold text-emerald-600 mt-1">
+                        {currentUser.points} pts
+                      </p>
+                    </div>
+                    <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                      <p className="text-xs text-slate-500">Atividades Enviadas</p>
+                      <p className="text-2xl font-extrabold text-blue-600 mt-1">
+                        {mySubmissions.length}
+                      </p>
+                    </div>
+                    <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                      <p className="text-xs text-slate-500">Turma Atual</p>
+                      <p className="text-2xl font-extrabold text-slate-900 mt-1">
+                        {currentUser.serie} • {currentUser.turma}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+                    <h2 className="text-base font-bold text-slate-900">Meus Envios</h2>
+                    {mySubmissions.length === 0 ? (
+                      <p className="text-xs text-slate-500">
+                        Você ainda não enviou respostas. Acesse a aba Atividades para começar.
+                      </p>
+                    ) : (
+                      mySubmissions.map((sub) => (
+                        <div
+                          key={sub.id}
+                          className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        >
+                          <div>
+                            <p className="font-bold text-slate-900 text-sm">{sub.activityTitle}</p>
+                            <p className="text-slate-400">
+                              {new Date(sub.submittedAt).toLocaleString('pt-BR')}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold">
+                              {sub.score}/{sub.total} ({sub.percentage}%)
+                            </span>
+                            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">
+                              +{sub.pointsEarned} pts
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {currentPage === 'sugestoes' && (
+                <div className="space-y-6">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                    <h2 className="text-base font-bold text-slate-900 mb-1">
+                      Enviar Sugestão ao Professor Gabriel
+                    </h2>
+                    <p className="text-xs text-slate-500 mb-4">{WELCOME_MESSAGE}</p>
+
+                    <form onSubmit={handleInlineSuggestionSubmit} className="space-y-3">
+                      <textarea
+                        rows={3}
+                        value={inlineSuggestionText}
+                        onChange={(e) => setInlineSuggestionText(e.target.value)}
+                        placeholder="Escreva sua sugestão para melhorar o site..."
+                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      {inlineSuggestionSent && (
+                        <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+                          Sugestão enviada com sucesso!
+                        </p>
+                      )}
+                      <button
+                        type="submit"
+                        className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
+                      >
+                        <MessageSquarePlus className="w-4 h-4" />
+                        Enviar Sugestão
+                      </button>
+                    </form>
+                  </div>
+
+                  {currentUser.role === 'teacher' && (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+                      <h3 className="text-base font-bold text-slate-900">
+                        Sugestões Recebidas ({suggestionsList.length})
+                      </h3>
+                      {suggestionsList.length === 0 ? (
+                        <p className="text-xs text-slate-500">Nenhuma sugestão recebida até o momento.</p>
+                      ) : (
+                        suggestionsList.map((sug) => (
+                          <div
+                            key={sug.id}
+                            className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex items-start justify-between gap-3"
+                          >
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2 text-xs">
+                                <span className="font-bold text-slate-900">{sug.authorName}</span>
+                                {sug.serie && (
+                                  <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">
+                                    {sug.serie} {sug.turma ? `• ${sug.turma}` : ''}
+                                  </span>
+                                )}
+                                <span className="text-slate-400">
+                                  {new Date(sug.createdAt).toLocaleString('pt-BR')}
+                                </span>
+                              </div>
+                              <p className="text-sm text-slate-700">{sug.message}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteSuggestion(sug.id)}
+                              className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                              title="Excluir sugestão"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {currentPage === 'perfil' && (
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 max-w-2xl">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                      <User className="w-7 h-7" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-extrabold text-slate-900">{currentUser.name}</h2>
+                      <p className="text-xs sm:text-sm text-slate-500">{currentUser.email}</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <span className="text-slate-500 block text-xs">Perfil</span>
+                      <span className="font-bold text-slate-900">
+                        {currentUser.role === 'teacher' ? 'Professor (Docente)' : 'Estudante'}
+                      </span>
+                    </div>
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <span className="text-slate-500 block text-xs">Série e Turma</span>
+                      <span className="font-bold text-slate-900">
+                        {currentUser.serie} • {currentUser.turma}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={onOpenSuggestionModal}
+                      className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5"
+                    >
+                      <MessageSquarePlus className="w-4 h-4 text-blue-600" />
+                      Enviar sugestão
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onLogout}
+                      className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Sair da conta
+                    </button>
+                  </div>
+                </div>
+              )}
+            </main>
+          </div>
+
+          {classToDelete && (
+            <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
+              <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-xl">
+                <h3 className="text-base font-bold text-slate-900">Confirmar exclusão de turma</h3>
+                <p className="text-xs sm:text-sm text-slate-600 mt-2">
+                  Deseja realmente excluir a turma <strong>{classToDelete.turma}</strong> ({classToDelete.serie})?
+                </p>
+                <div className="flex justify-end gap-2 mt-5">
+                  <button
+                    type="button"
+                    onClick={() => setClassToDelete(null)}
+                    className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmDeleteClass}
+                    className="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 text-white hover:bg-rose-700"
+                  >
+                    Excluir turma
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activityToDelete && (
+            <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
+              <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-xl">
+                <h3 className="text-base font-bold text-slate-900">Confirmar exclusão de atividade</h3>
+                <p className="text-xs sm:text-sm text-slate-600 mt-2">
+                  Deseja excluir permanentemente a atividade <strong>"{activityToDelete.title}"</strong>?
+                </p>
+                <div className="flex justify-end gap-2 mt-5">
+                  <button
+                    type="button"
+                    onClick={() => setActivityToDelete(null)}
+                    className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmDeleteActivity}
+                    className="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 text-white hover:bg-rose-700"
+                  >
+                    Excluir atividade
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 13. APLICAÇÃO PRINCIPAL
+    // ========================================================================
+    function App() {
+      const [cloudStatus, setCloudStatus] = useState({
+        mode: 'local',
+        label: 'Modo Local (localStorage)',
+        detail: 'Aguardando configuração do Firebase'
+      });
+      const bridgeRef = useRef(null);
+
+      const [currentPage, setCurrentPage] = useState('simulador');
+
+      const [activitiesList, setActivitiesList] = useState(() =>
+        sanitizeActivities(safeReadStorage(STORAGE_KEYS.activities, INITIAL_ACTIVITIES))
+      );
+      const [classesList, setClassesList] = useState(() =>
+        sanitizeClasses(safeReadStorage(STORAGE_KEYS.classes, buildDefaultClasses()), activitiesList)
+      );
+      const [usersList, setUsersList] = useState(() =>
+        sanitizeUsers(safeReadStorage(STORAGE_KEYS.users, DEFAULT_USERS))
+      );
+      const [submissionsList, setSubmissionsList] = useState(() =>
+        sanitizeSubmissions(safeReadStorage(STORAGE_KEYS.submissions, []))
+      );
+      const [suggestionsList, setSuggestionsList] = useState(() =>
+        sanitizeSuggestions(safeReadStorage(STORAGE_KEYS.suggestions, []))
+      );
+      const [session, setSession] = useState(() => {
+        const saved = safeReadStorage(STORAGE_KEYS.session, null);
+        return saved && saved.email ? saved : null;
+      });
+
+      const [suggestionModalOpen, setSuggestionModalOpen] = useState(false);
+
+      useEffect(() => {
+        safeWriteStorage(STORAGE_KEYS.activities, activitiesList);
+      }, [activitiesList]);
+
+      useEffect(() => {
+        safeWriteStorage(STORAGE_KEYS.classes, classesList);
+      }, [classesList]);
+
+      useEffect(() => {
+        safeWriteStorage(STORAGE_KEYS.users, usersList);
+      }, [usersList]);
+
+      useEffect(() => {
+        safeWriteStorage(STORAGE_KEYS.submissions, submissionsList);
+      }, [submissionsList]);
+
+      useEffect(() => {
+        safeWriteStorage(STORAGE_KEYS.suggestions, suggestionsList);
+      }, [suggestionsList]);
+
+      useEffect(() => {
+        if (session) {
+          safeWriteStorage(STORAGE_KEYS.session, session);
+        } else {
+          try {
+            window.localStorage.removeItem(STORAGE_KEYS.session);
+          } catch {}
+        }
+      }, [session]);
+
+      useEffect(() => {
+        const bridge = createCloudBridge(setCloudStatus);
+        bridgeRef.current = bridge;
+
+        (async () => {
+          const ok = await bridge.init();
+          if (!ok) return;
+
+          const [cloudClasses, cloudActivities, cloudUsers, cloudSubs, cloudSugs] = await Promise.all([
+            bridge.fetchCollection('classes'),
+            bridge.fetchCollection('activities'),
+            bridge.fetchCollection('users'),
+            bridge.fetchCollection('submissions'),
+            bridge.fetchCollection('suggestions')
+          ]);
+
+          if (Array.isArray(cloudActivities) && cloudActivities.length > 0) {
+            setActivitiesList(sanitizeActivities(cloudActivities));
+          }
+          if (Array.isArray(cloudClasses) && cloudClasses.length > 0) {
+            setClassesList(sanitizeClasses(cloudClasses, cloudActivities || activitiesList));
+          }
+          if (Array.isArray(cloudUsers) && cloudUsers.length > 0) {
+            setUsersList(sanitizeUsers(cloudUsers));
+          }
+          if (Array.isArray(cloudSubs)) {
+            setSubmissionsList(sanitizeSubmissions(cloudSubs));
+          }
+          if (Array.isArray(cloudSugs)) {
+            setSuggestionsList(sanitizeSuggestions(cloudSugs));
+          }
+        })();
+      }, []);
+
+      const currentUser = useMemo(() => {
+        if (!session?.email) return null;
+        const found = usersList.find((u) => u.email === session.email.toLowerCase());
+        if (!found) return null;
+        if (found.email === TEACHER_EMAIL) {
+          return { ...found, role: 'teacher' };
+        }
+        return { ...found, role: 'student' };
+      }, [session, usersList]);
+
+      const handleLoginUser = useCallback(
+        async ({ email, password }) => {
+          const cleanEmail = email.trim().toLowerCase();
+
+          if (cleanEmail === TEACHER_EMAIL) {
+            if (password !== TEACHER_PASS_HASH) {
+              return { ok: false, error: 'Credenciais inválidas para o acesso docente.' };
+            }
+            if (bridgeRef.current) {
+              await bridgeRef.current.signInCloud(cleanEmail, password);
+            }
+            let teacherUser = usersList.find((u) => u.email === TEACHER_EMAIL);
+            if (!teacherUser) {
+              teacherUser = {
+                uid: 'teacher-gabriel',
+                name: 'Professor Gabriel',
+                email: TEACHER_EMAIL,
+                role: 'teacher',
+                serie: '3ª Série',
+                turma: '3A',
+                points: 0
+              };
+              setUsersList((prev) => [teacherUser, ...prev]);
+            }
+            setCurrentPage('simulador');
+            setSession({ uid: teacherUser.uid, email: TEACHER_EMAIL, role: 'teacher' });
+            return { ok: true };
+          }
+
+          if (bridgeRef.current) {
+            await bridgeRef.current.signInCloud(cleanEmail, password);
+          }
+
+          const existingStudent = usersList.find(
+            (u) => u.email === cleanEmail && u.role === 'student'
+          );
+          if (existingStudent) {
+            setCurrentPage('simulador');
+            setSession({
+              uid: existingStudent.uid,
+              email: existingStudent.email,
+              role: 'student'
+            });
+            return { ok: true };
+          }
+
+          return {
+            ok: false,
+            error: 'Conta de aluno não encontrada. Use a aba "Cadastro de Aluno" para criar seu acesso.'
+          };
+        },
+        [usersList]
+      );
+
+      const handleRegisterStudent = useCallback(
+        async ({ name, email, password, serie, turma }) => {
+          const cleanEmail = email.trim().toLowerCase();
+          if (cleanEmail === TEACHER_EMAIL) {
+            return { ok: false, error: 'E-mail reservado ao professor.' };
+          }
+          if (usersList.some((u) => u.email === cleanEmail)) {
+            return { ok: false, error: 'Este e-mail já está cadastrado. Faça login na aba "Entrar".' };
+          }
+
+          let cloudUid = null;
+          if (bridgeRef.current) {
+            const cloudUser = await bridgeRef.current.registerCloudStudent(cleanEmail, password);
+            if (cloudUser?.uid) cloudUid = cloudUser.uid;
+          }
+
+          const newStudent = {
+            uid: cloudUid || `stu-${Date.now()}`,
+            name,
+            email: cleanEmail,
+            role: 'student',
+            serie: SERIES_OPTIONS.includes(serie) ? serie : '1ª Série',
+            turma: String(turma || '1A').toUpperCase(),
+            points: 0
+          };
+
+          setUsersList((prev) => [...prev, newStudent]);
+          setCurrentPage('simulador');
+          setSession({ uid: newStudent.uid, email: newStudent.email, role: 'student' });
+
+          if (bridgeRef.current) {
+            await bridgeRef.current.upsertDoc('users', newStudent.uid, newStudent);
+          }
+
+          return { ok: true };
+        },
+        [usersList]
+      );
+
+      const handleLogout = useCallback(async () => {
+        setSession(null);
+        setCurrentPage('simulador');
+        if (bridgeRef.current) {
+          await bridgeRef.current.signOutCloud();
+        }
+      }, []);
+
+      const handleCreateClass = useCallback(
+        ({ serie, turma }) => {
+          const assignedIds = activitiesList
+            .filter((a) => a.serie === serie)
+            .map((a) => a.id);
+          const newClass = {
+            id: `class-${serie}-${turma}-${Date.now()}`.toLowerCase().replace(/[^a-z0-9-]/g, '-'),
+            serie,
+            turma,
+            assignedActivityIds: assignedIds,
+            createdAt: new Date().toISOString()
+          };
+          setClassesList((prev) => [...prev, newClass]);
+          if (bridgeRef.current) {
+            bridgeRef.current.upsertDoc('classes', newClass.id, newClass);
+          }
+        },
+        [activitiesList]
+      );
+
+      const handleDeleteClass = useCallback((classId) => {
+        setClassesList((prev) => prev.filter((c) => c.id !== classId));
+        if (bridgeRef.current) {
+          bridgeRef.current.removeDoc('classes', classId);
+        }
+      }, []);
+
+      const handleToggleAssignActivity = useCallback((classId, activityId) => {
+        setClassesList((prev) =>
+          prev.map((cls) => {
+            if (cls.id !== classId) return cls;
+            const current = Array.isArray(cls.assignedActivityIds) ? cls.assignedActivityIds : [];
+            const exists = current.includes(activityId);
+            const nextAssigned = exists
+              ? current.filter((id) => id !== activityId)
+              : [...current, activityId];
+            const updated = { ...cls, assignedActivityIds: nextAssigned };
+            if (bridgeRef.current) {
+              bridgeRef.current.upsertDoc('classes', updated.id, updated);
+            }
+            return updated;
+          })
+        );
+      }, []);
+
+      const handleCreateActivity = useCallback((newAct) => {
+        setActivitiesList((prev) => [newAct, ...prev]);
+        setClassesList((prev) =>
+          prev.map((cls) => {
+            if (cls.serie !== newAct.serie) return cls;
+            const updated = {
+              ...cls,
+              assignedActivityIds: Array.from(new Set([...(cls.assignedActivityIds || []), newAct.id]))
+            };
+            if (bridgeRef.current) {
+              bridgeRef.current.upsertDoc('classes', updated.id, updated);
+            }
+            return updated;
+          })
+        );
+        if (bridgeRef.current) {
+          bridgeRef.current.upsertDoc('activities', newAct.id, newAct);
+        }
+      }, []);
+
+      const handleUpdateActivity = useCallback((updatedAct) => {
+        setActivitiesList((prev) =>
+          prev.map((a) => (a.id === updatedAct.id ? updatedAct : a))
+        );
+        if (bridgeRef.current) {
+          bridgeRef.current.upsertDoc('activities', updatedAct.id, updatedAct);
+        }
+      }, []);
+
+      const handleDeleteActivity = useCallback((activityId) => {
+        setActivitiesList((prev) => prev.filter((a) => a.id !== activityId));
+        setClassesList((prev) =>
+          prev.map((cls) => ({
+            ...cls,
+            assignedActivityIds: (cls.assignedActivityIds || []).filter((id) => id !== activityId)
+          }))
+        );
+        if (bridgeRef.current) {
+          bridgeRef.current.removeDoc('activities', activityId);
+        }
+      }, []);
+
+      const handleSubmitActivityAttempt = useCallback(
+        ({ activityId, activityTitle, score, total, percentage, pointsEarned }) => {
+          if (!currentUser || currentUser.role !== 'student') return;
+
+          const submission = {
+            id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            studentUid: currentUser.uid,
+            studentEmail: currentUser.email,
+            studentName: currentUser.name,
+            serie: currentUser.serie,
+            turma: currentUser.turma,
+            activityId,
+            activityTitle,
+            score,
+            total,
+            percentage,
+            pointsEarned,
+            status: 'concluido',
+            submittedAt: new Date().toISOString()
+          };
+
+          setSubmissionsList((prev) => [submission, ...prev]);
+          setUsersList((prev) =>
+            prev.map((u) => {
+              if (u.email !== currentUser.email) return u;
+              const nextUser = { ...u, points: (Number(u.points) || 0) + pointsEarned };
+              if (bridgeRef.current) {
+                bridgeRef.current.upsertDoc('users', nextUser.uid, nextUser);
+              }
+              return nextUser;
+            })
+          );
+
+          if (bridgeRef.current) {
+            bridgeRef.current.upsertDoc('submissions', submission.id, submission);
+          }
+        },
+        [currentUser]
+      );
+
+      const handleCreateSuggestion = useCallback((payload) => {
+        const sug = {
+          id: `sug-${Date.now()}`,
+          ...payload,
+          createdAt: new Date().toISOString()
+        };
+        setSuggestionsList((prev) => [sug, ...prev]);
+        if (bridgeRef.current) {
+          bridgeRef.current.upsertDoc('suggestions', sug.id, sug);
+        }
+      }, []);
+
+      const handleDeleteSuggestion = useCallback((sugId) => {
+        setSuggestionsList((prev) => prev.filter((s) => s.id !== sugId));
+        if (bridgeRef.current) {
+          bridgeRef.current.removeDoc('suggestions', sugId);
+        }
+      }, []);
+
+      return (
+        <AppErrorBoundary>
+          {!currentUser ? (
+            <AuthScreen
+              classesList={classesList}
+              onLoginUser={handleLoginUser}
+              onRegisterStudent={handleRegisterStudent}
+              onOpenSuggestion={() => setSuggestionModalOpen(true)}
+              cloudStatus={cloudStatus}
+            />
+          ) : (
+            <WorkspaceShell
+              currentUser={currentUser}
+              currentPage={currentPage}
+              onSelectPage={setCurrentPage}
+              cloudStatus={cloudStatus}
+              classesList={classesList}
+              activitiesList={activitiesList}
+              submissionsList={submissionsList}
+              usersList={usersList}
+              suggestionsList={suggestionsList}
+              onCreateClass={handleCreateClass}
+              onDeleteClass={handleDeleteClass}
+              onToggleAssignActivity={handleToggleAssignActivity}
+              onCreateActivity={handleCreateActivity}
+              onUpdateActivity={handleUpdateActivity}
+              onDeleteActivity={handleDeleteActivity}
+              onSubmitActivityAttempt={handleSubmitActivityAttempt}
+              onCreateSuggestion={handleCreateSuggestion}
+              onDeleteSuggestion={handleDeleteSuggestion}
+              onOpenSuggestionModal={() => setSuggestionModalOpen(true)}
+              onLogout={handleLogout}
+            />
+          )}
+
+          <SuggestionModal
+            isOpen={suggestionModalOpen}
+            onClose={() => setSuggestionModalOpen(false)}
+            onSubmitSuggestion={handleCreateSuggestion}
+            currentUser={currentUser}
+          />
+        </AppErrorBoundary>
+      );
+    }
+
+    const rootEl = document.getElementById('root');
+    rootEl.dataset.appMounted = '1';
+    ReactDOM.createRoot(rootEl).render(<App />);
+  </script>
+</body>
+</html>
