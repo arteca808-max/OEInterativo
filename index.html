@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OE Interativo — Matemática &amp; Geometria Dinâmica</title>
 
-  <!-- Fonte Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -13,7 +12,6 @@
     rel="stylesheet"
   />
 
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -27,12 +25,9 @@
     };
   </script>
 
-  <!-- React, ReactDOM e Babel Standalone -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 
   <style>
@@ -50,7 +45,26 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
-  <div id="root"></div>
+  <div id="root">
+    <div style="padding:24px;font-family:Inter,sans-serif;color:#334155;">
+      Carregando OE Interativo...
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('error', function (event) {
+      var root = document.getElementById('root');
+      if (root && !root.dataset.appMounted) {
+        root.innerHTML =
+          '<div style="max-width:720px;margin:32px auto;padding:20px;background:#fff;border:1px solid #fecdd3;border-radius:16px;font-family:Inter,sans-serif;color:#881337;">' +
+          '<h2 style="margin:0 0 8px;font-size:18px;">Erro ao carregar o script da página</h2>' +
+          '<p style="margin:0 0 8px;font-size:14px;">' + (event.message || 'Erro desconhecido') + '</p>' +
+          '<pre style="background:#fff1f2;padding:12px;border-radius:8px;font-size:12px;overflow:auto;">' +
+          (event.filename || '') + ':' + (event.lineno || '') +
+          '</pre></div>';
+      }
+    });
+  </script>
 
   <script type="text/babel">
     // ========================================================================
@@ -68,8 +82,66 @@
     const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
     // ========================================================================
-    // 2. COMPONENTE AUXILIAR DE ÍCONES LUCIDE (SEGURO PARA REACT)
+    // 2. ERROR BOUNDARY (IMPEDE TELA EM BRANCO EM QUALQUER ERRO DE RENDER)
     // ========================================================================
+    class AppErrorBoundary extends React.Component {
+      constructor(props) {
+        super(props);
+        this.state = { hasError: false, errorMsg: '', stack: '' };
+      }
+
+      static getDerivedStateFromError(error) {
+        return {
+          hasError: true,
+          errorMsg: error && error.message ? error.message : 'Erro inesperado na interface',
+          stack: error && error.stack ? error.stack : ''
+        };
+      }
+
+      componentDidCatch(error, info) {
+        console.error('Erro capturado pelo ErrorBoundary:', error, info);
+      }
+
+      render() {
+        if (this.state.hasError) {
+          return (
+            <div className="min-h-screen bg-slate-100 p-6 flex items-center justify-center">
+              <div className="max-w-xl w-full bg-white border border-rose-200 rounded-2xl p-6 shadow-md space-y-3">
+                <h2 className="text-lg font-extrabold text-rose-700">
+                  Ops! Ocorreu um erro na interface
+                </h2>
+                <p className="text-sm text-slate-700">{this.state.errorMsg}</p>
+                {this.state.stack && (
+                  <pre className="text-[11px] bg-slate-900 text-slate-100 p-3 rounded-xl overflow-x-auto max-h-48">
+                    {this.state.stack}
+                  </pre>
+                )}
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
+                >
+                  Recarregar página
+                </button>
+              </div>
+            </div>
+          );
+        }
+        return this.props.children;
+      }
+    }
+
+    // ========================================================================
+    // 3. COMPONENTE DE ÍCONES LUCIDE SEGURO
+    // ========================================================================
+    function toPascalCase(str) {
+      return String(str || '')
+        .split(/[-_\s]+/)
+        .filter(Boolean)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join('');
+    }
+
     function LucideIcon({ name, className = 'w-4 h-4' }) {
       const spanRef = useRef(null);
 
@@ -77,32 +149,29 @@
         const container = spanRef.current;
         if (!container) return;
 
-        if (window.lucide && typeof window.lucide.createElement === 'function') {
-          const iconData = window.lucide.icons?.[name] || window.lucide.icons?.[toPascalCase(name)];
-          if (iconData) {
-            container.innerHTML = '';
-            const svgEl = window.lucide.createElement(iconData);
-            className.split(/\s+/).filter(Boolean).forEach((cls) => svgEl.classList.add(cls));
-            container.appendChild(svgEl);
-            return;
+        try {
+          if (window.lucide && typeof window.lucide.createElement === 'function') {
+            const iconsObj = window.lucide.icons || {};
+            const iconDef = iconsObj[name] || iconsObj[toPascalCase(name)];
+            if (iconDef) {
+              const svgEl = window.lucide.createElement(iconDef);
+              if (svgEl && typeof svgEl.setAttribute === 'function') {
+                svgEl.setAttribute('class', className);
+                container.innerHTML = '';
+                container.appendChild(svgEl);
+                return;
+              }
+            }
           }
+        } catch (e) {
+          // cai no fallback seguro abaixo
         }
 
-        container.innerHTML = `<i data-lucide="${name}" class="${className}"></i>`;
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-          window.lucide.createIcons({ root: container });
-        }
+        container.innerHTML =
+          '<svg class="' + className + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>';
       }, [name, className]);
 
       return <span ref={spanRef} className="inline-flex items-center justify-center shrink-0" />;
-    }
-
-    function toPascalCase(str) {
-      return String(str || '')
-        .split(/[-_\s]+/)
-        .filter(Boolean)
-        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-        .join('');
     }
 
     const CheckCircle2 = (props) => <LucideIcon name="check-circle-2" {...props} />;
@@ -140,7 +209,7 @@
     const Calculator = (props) => <LucideIcon name="calculator" {...props} />;
 
     // ========================================================================
-    // 3. CONSTANTES E DADOS INICIAIS DO "OE INTERATIVO"
+    // 4. CONSTANTES E DADOS INICIAIS
     // ========================================================================
     const WELCOME_MESSAGE =
       'Bem-vindo ao site de orientação de Matemática criado pelo professor Gabriel, aproveite o site e suas funcionalidades para estudar e se desenvolver, se quiser deixe uma sugestão para eu melhorar o site';
@@ -157,12 +226,12 @@
     };
 
     const STORAGE_KEYS = {
-      session: 'oe_interativo_session_v2',
-      users: 'oe_interativo_users_v2',
-      classes: 'oe_interativo_classes_v2',
-      activities: 'oe_interativo_activities_v2',
-      submissions: 'oe_interativo_submissions_v2',
-      suggestions: 'oe_interativo_suggestions_v2'
+      session: 'oe_interativo_session_v3',
+      users: 'oe_interativo_users_v3',
+      classes: 'oe_interativo_classes_v3',
+      activities: 'oe_interativo_activities_v3',
+      submissions: 'oe_interativo_submissions_v3',
+      suggestions: 'oe_interativo_suggestions_v3'
     };
 
     const FUNCTION_COLORS = [
@@ -382,7 +451,7 @@
     }
 
     // ========================================================================
-    // 4. SANITIZAÇÃO E ARMAZENAMENTO LOCAL (FALLBACK SEGURO)
+    // 5. ARMAZENAMENTO E SANITIZAÇÃO
     // ========================================================================
     function safeReadStorage(key, fallback) {
       try {
@@ -391,7 +460,6 @@
         const parsed = JSON.parse(raw);
         return parsed ?? fallback;
       } catch (err) {
-        console.warn('Falha ao ler localStorage:', key, err);
         return fallback;
       }
     }
@@ -400,7 +468,7 @@
       try {
         window.localStorage.setItem(key, JSON.stringify(value));
       } catch (err) {
-        console.warn('Falha ao salvar no localStorage:', key, err);
+        // ignora erro de quota
       }
     }
 
@@ -452,51 +520,4 @@
       return rawActivities
         .filter((a) => a && typeof a.title === 'string' && a.title.trim())
         .map((a, idx) => ({
-          id: String(a.id || `act-${idx + 1}`),
-          title: a.title.trim(),
-          serie: SERIES_OPTIONS.includes(a.serie) ? a.serie : '1ª Série',
-          topicLabel: String(a.topicLabel || `${a.serie || '1ª Série'} • Matemática`),
-          description: String(a.description || 'Atividade interativa no plano cartesiano.'),
-          pointsReward: Number.isFinite(Number(a.pointsReward)) ? Math.max(10, Number(a.pointsReward)) : 100,
-          initialFunctions: Array.isArray(a.initialFunctions) && a.initialFunctions.length > 0
-            ? a.initialFunctions.map((fn, fIdx) => ({
-                id: String(fn.id || `f-${fIdx + 1}`),
-                expr: String(fn.expr || 'x'),
-                color: String(fn.color || FUNCTION_COLORS[fIdx % FUNCTION_COLORS.length]),
-                visible: fn.visible !== false
-              }))
-            : [{ id: 'f1', expr: 'x', color: '#2563eb', visible: true }],
-          steps: Array.isArray(a.steps) && a.steps.length > 0
-            ? a.steps.map((st, sIdx) => ({
-                id: String(st.id || `s-${sIdx + 1}`),
-                prompt: String(st.prompt || 'Analise o gráfico e escolha a alternativa correta.'),
-                targetX: Number.isFinite(Number(st.targetX)) ? Number(st.targetX) : 0,
-                targetY: Number.isFinite(Number(st.targetY)) ? Number(st.targetY) : 0,
-                tolerance: Number.isFinite(Number(st.tolerance)) ? Math.max(0.05, Number(st.tolerance)) : 0.25,
-                options: Array.isArray(st.options) && st.options.length >= 2
-                  ? st.options.map((o) => String(o))
-                  : ['Opção A', 'Opção B'],
-                correctOptionIndex: Number.isInteger(st.correctOptionIndex) && st.correctOptionIndex >= 0
-                  ? st.correctOptionIndex
-                  : 0,
-                explanation: String(st.explanation || 'Confira o cálculo algébrico e o ponto no plano.')
-              }))
-            : INITIAL_ACTIVITIES[0].steps
-        }));
-    }
-
-    function sanitizeSubmissions(rawSubs) {
-      if (!Array.isArray(rawSubs)) return [];
-      return rawSubs
-        .filter((s) => s && s.studentEmail && s.activityId)
-        .map((s) => ({
-          id: String(s.id || `sub-${Math.random().toString(36).slice(2, 9)}`),
-          studentUid: String(s.studentUid || ''),
-          studentEmail: String(s.studentEmail).trim().toLowerCase(),
-          studentName: String(s.studentName || 'Aluno'),
-          serie: SERIES_OPTIONS.includes(s.serie) ? s.serie : '1ª Série',
-          turma: String(s.turma || '1A'),
-          activityId: String(s.activityId),
-          activityTitle: String(s.activityTitle || 'Atividade'),
-          score: Number.isFinite(Number(s.score)) ? Number(s.score) : 0,
-          total: Number.isFinite(Number(s.total)) ? Math.max(1, Number(s.tota
+          id: String(a.id || `act-${id
