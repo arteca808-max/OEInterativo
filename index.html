@@ -25,10 +25,10 @@
     };
   </script>
 
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.5/babel.min.js"></script>
+  <script crossorigin="anonymous" src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 
   <style>
     body {
@@ -52,17 +52,39 @@
   </div>
 
   <script>
-    window.addEventListener('error', function (event) {
+    function showFatalBootError(title, detail) {
       var root = document.getElementById('root');
-      if (root && !root.dataset.appMounted) {
-        root.innerHTML =
-          '<div style="max-width:720px;margin:32px auto;padding:20px;background:#fff;border:1px solid #fecdd3;border-radius:16px;font-family:Inter,sans-serif;color:#881337;">' +
-          '<h2 style="margin:0 0 8px;font-size:18px;">Erro ao carregar o script da página</h2>' +
-          '<p style="margin:0 0 8px;font-size:14px;">' + (event.message || 'Erro desconhecido') + '</p>' +
-          '<pre style="background:#fff1f2;padding:12px;border-radius:8px;font-size:12px;overflow:auto;">' +
-          (event.filename || '') + ':' + (event.lineno || '') +
-          '</pre></div>';
-      }
+      if (!root || root.dataset.appMounted) return;
+      root.innerHTML =
+        '<div style="max-width:720px;margin:32px auto;padding:20px;background:#fff;border:1px solid #fecdd3;border-radius:16px;font-family:Inter,sans-serif;color:#881337;">' +
+        '<h2 style="margin:0 0 8px;font-size:18px;">' + title + '</h2>' +
+        '<p style="margin:0;font-size:14px;white-space:pre-wrap;">' + detail + '</p>' +
+        '</div>';
+    }
+
+    window.addEventListener('error', function (event) {
+      var msg = event && event.message ? event.message : 'Erro desconhecido ao carregar o script.';
+      var loc = (event && event.filename ? event.filename : '') +
+        (event && event.lineno ? ':' + event.lineno : '');
+      showFatalBootError('Erro ao carregar o script da página', msg + (loc ? '\nOrigem: ' + loc : ''));
+    });
+
+    window.addEventListener('DOMContentLoaded', function () {
+      setTimeout(function () {
+        var root = document.getElementById('root');
+        if (root && !root.dataset.appMounted) {
+          var missing = [];
+          if (!window.React) missing.push('React');
+          if (!window.ReactDOM) missing.push('ReactDOM');
+          if (!window.Babel) missing.push('Babel');
+          showFatalBootError(
+            'Falha ao iniciar a aplicação',
+            missing.length
+              ? 'Não foi possível carregar: ' + missing.join(', ') + '. Verifique a ligação à internet ou bloqueadores de script/anúncios.'
+              : 'O Babel não conseguiu compilar o código da página.'
+          );
+        }
+      }, 3500);
     });
   </script>
 
@@ -497,27 +519,4 @@
 
     function sanitizeClasses(rawClasses, activitiesList) {
       const fallback = buildDefaultClasses();
-      if (!Array.isArray(rawClasses)) return fallback;
-      const validActivityIds = new Set((activitiesList || []).map((a) => a.id));
-      const cleaned = rawClasses
-        .filter((c) => c && SERIES_OPTIONS.includes(c.serie) && typeof c.turma === 'string' && c.turma.trim())
-        .map((c) => ({
-          id: String(c.id || `class-${c.serie}-${c.turma}`),
-          serie: c.serie,
-          turma: c.turma.trim().toUpperCase(),
-          assignedActivityIds: Array.isArray(c.assignedActivityIds)
-            ? c.assignedActivityIds.filter((id) => validActivityIds.has(id))
-            : [],
-          createdAt: c.createdAt || new Date().toISOString()
-        }));
-      return cleaned.length > 0 ? cleaned : fallback;
-    }
-
-    function sanitizeActivities(rawActivities) {
-      if (!Array.isArray(rawActivities) || rawActivities.length === 0) {
-        return INITIAL_ACTIVITIES;
-      }
-      return rawActivities
-        .filter((a) => a && typeof a.title === 'string' && a.title.trim())
-        .map((a, idx) => ({
-          id: String(a.id || `act-${id
+      if (!Array.isAr
